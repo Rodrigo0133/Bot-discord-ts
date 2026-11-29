@@ -19,7 +19,7 @@ O estado abaixo descreve o código atual. O fluxo do painel até à Coleção e 
 | 2. Plantação | Implementado no código | O botão abre o canal da plantação. Há uma mensagem pública no arranque e novas colheitas a intervalos aleatórios de 30 a 180 minutos. Cada participante pode colher uma vez na mensagem atual. A colheita base rende entre 100 e 1000 cenouras. O boost acrescenta 20%, com arredondamento para baixo. A confirmação é privada. Quando sai a próxima colheita, a mensagem anterior perde o botão e fica encerrada. O MongoDB guarda o saldo e impede créditos repetidos. |
 | 3. Coleção | Implementado no código | Mostra o saldo, os boosts comprados e a posição individual no ranking numa resposta efémera. O ranking usa o saldo atual e, em caso de empate, o total ganho e a antiguidade no servidor. Com saldo zero, mostra «Sem classificação». |
 | 4. Loja | Parcial | Abre um catálogo efémero com sete artigos. Permite comprar os cargos de Natal antigos, de Level e Xmas 26, assim como os dois boosts permanentes. Cada boost custa 10.000 cenouras e só pode ser comprado uma vez por participante. Os dois artigos de pets estão desativados. |
-| 5. Rena | Pendente | O botão mostra uma mensagem de teste. |
+| 5. Rena | Implementado no código | Abre o painel privado «Rena da LCN» com o saldo, as cenouras dadas e a posição na classificação. Os botões dão 1, 50, 500 ou 5.000 cenouras. O MongoDB guarda os totais por participante. |
 | 6. Querido Pai Natal… | Pendente | O botão mostra uma mensagem de teste. |
 | 7. Missões Diárias | Pendente | O botão mostra uma mensagem de teste. |
 | 8. Converter Moedas | Implementado no código | O participante escolhe quantas cenouras quer receber. O bot debita 100 moedas da carteira do UnbelievaBoat por cenoura e credita a Coleção. O limite é de 1.000 cenouras por dia, ou 1.500 com o boost. Renova às 08:00, hora de Lisboa. |
@@ -33,13 +33,28 @@ O estado abaixo descreve o código atual. O fluxo do painel até à Coleção e 
 1. **Validar a conversão no Discord.** Os boosts da Loja e da Coleção já foram validados pelo programador. Testar uma conversão de 1 cenoura e confirmar que saem 100 moedas da carteira do UnbelievaBoat e entra 1 cenoura na Coleção. Verificar os limites diário normal e com boost.
 2. **Restantes artigos da Loja.** As compras de cargos já foram testadas. O esboço indica 3.000 cenouras pelo pacote de cargos de Natal antigos e 3.000 pelo pacote de Level, com exclusão do Level 600. O pacote de Level contém os 20 cargos da roleta da `main`, do Level 1 ao Level 500. O bot recusa a compra sem cobrar se o membro já tiver um cargo do artigo. Se uma entrega ficar pendente, voltar a clicar no mesmo artigo retoma-a sem novo débito.
    - **Pets por concluir.** A referência da LCN é o catálogo de 20 espécies do UnbelievaBoat, com descoberta por raridade (Common 60%, Uncommon 28%, Rare 10%, Legendary 2%). A compra «Pet à escolha» permite escolher a espécie, e «Pet no nível máximo» destina-se a um pet que o membro já tem. A equipa pode fazer estas entregas com `/pet-manage give` e `/pet-manage set-level` do UnbelievaBoat. Falta decidir como encaminhar os pedidos da Loja para a equipa, ou se o bot de Natal terá pets próprios provisórios, sem ligação à coleção do UnbelievaBoat. [Guia de administração de pets](https://faq.unbelievaboat.com/dashboard/pets/)
-3. **Rena.** Mostrar o painel efémero «Rena da LCN» com a imagem da rena, o saldo do membro e as cenouras que já deu. O esboço mostra botões de 50, 500 e 5.000 cenouras e um primeiro botão cujo valor precisa de confirmação. Debitar as cenouras, guardar o total por participante e atribuir a quem mais contribuiu as recompensas, incluindo o cargo Xmas 26. Confirmar a imagem, a data de apuramento, as restantes recompensas e a regra de desempate.
+3. **Rena.** Adicionar a imagem quando for fornecida. Usar a classificação guardada no MongoDB para apurar quem mais contribuiu e entregar a recompensa manualmente no final do evento. O esboço inclui o cargo Xmas 26 entre as recompensas.
 4. **Querido Pai Natal…** Permitir que o participante escreva uma carta e escolha uma prenda para receber no dia de Natal. O painel atual anuncia uma única carta por participante. Confirmar as prendas disponíveis, a hora e o método de entrega.
 5. **Missões Diárias.** Mostrar as missões, acompanhar o progresso e atribuir o bónus em cenouras. Confirmar as tarefas, as recompensas e a hora de renovação.
 
 ## Conversões pendentes
 
 Se o UnbelievaBoat confirmar o débito e o crédito no MongoDB falhar, abrir e submeter novamente o formulário permite retomar o crédito. Se o débito ficar por confirmar, o bot apresenta uma referência e suspende novas conversões desse participante. A equipa pode procurar a referência no registo de economia do UnbelievaBoat e no campo `conversoes.<ID do participante>.pendente` do documento da Plantação no MongoDB. Depois de confirmar o resultado, deve definir `estado` como `debitada` se o débito ocorreu ou limpar a pendência se ficou confirmado que não ocorreu.
+
+## Classificação da Rena
+
+O campo `cenourasRena` do documento da Plantação guarda o total dado por cada ID de utilizador do Discord. Totais iguais partilham a posição no painel. Para consultar a classificação completa no fim do evento, executa esta agregação na base de dados do bot, usando o ID do canal da Plantação como `_id`.
+
+```javascript
+db.plantacaonatals.aggregate([
+  { $match: { _id: '1569124521917685781' } },
+  { $project: { contribuicoes: { $objectToArray: { $ifNull: ['$cenourasRena', {}] } } } },
+  { $unwind: '$contribuicoes' },
+  { $project: { _id: 0, membro: '$contribuicoes.k', cenouras: '$contribuicoes.v' } },
+  { $setWindowFields: { sortBy: { cenouras: -1 }, output: { posicao: { $rank: {} } } } },
+  { $sort: { posicao: 1, membro: 1 } },
+]);
+```
 
 ## Diferença entre o esboço e a Plantação testada
 

@@ -32,6 +32,7 @@ const Plantacao = model('PlantacaoNatal', new Schema({
   boostsCenouras: { type: Map, of: Boolean },
   boostsConversao: { type: Map, of: Boolean },
   conversoes: { type: Map, of: conversoesMembro },
+  cenourasRena: { type: Map, of: Number },
 }));
 
 function calcularCredito(membro: string, quantidade: number | Record<string, unknown>) {
@@ -118,6 +119,39 @@ export async function comprarBoost(canal: string, membro: string, tipo: TipoBoos
   if (resultado.modifiedCount === 1) return 'comprado';
   const jaTem = await Plantacao.exists({ _id: canal, [boost]: true });
   return jaTem ? 'ja-tem' : 'saldo';
+}
+
+export async function alimentarRena(canal: string, membro: string, quantidade: number) {
+  if (!Number.isSafeInteger(quantidade) || quantidade < 1) return false;
+
+  const saldo = `saldos.${membro}`;
+  const ganho = `totalGanho.${membro}`;
+  const contribuicao = `cenourasRena.${membro}`;
+  const novoTotal = { $add: [{ $ifNull: [`$${contribuicao}`, 0] }, quantidade] };
+  const resultado = await Plantacao.updateOne({
+    _id: canal,
+    [saldo]: { $gte: quantidade },
+    $expr: { $lte: [novoTotal, Number.MAX_SAFE_INTEGER] },
+  }, [{ $set: {
+    [saldo]: { $subtract: [`$${saldo}`, quantidade] },
+    [ganho]: { $ifNull: [`$${ganho}`, `$${saldo}`] },
+    [contribuicao]: novoTotal,
+  } }], { updatePipeline: true });
+  return resultado.modifiedCount === 1;
+}
+
+export async function consultarRena(canal: string, membro: string) {
+  const plantacao = await Plantacao.findById(canal, { [`saldos.${membro}`]: 1, cenourasRena: 1 });
+  const saldo = plantacao?.saldos?.get(membro) ?? 0;
+  const contribuicoes = plantacao?.cenourasRena;
+  const comidas = contribuicoes?.get(membro) ?? 0;
+  if (!contribuicoes || comidas === 0) return { saldo, comidas, posicao: null };
+
+  let posicao = 1;
+  for (const quantidade of contribuicoes.values()) {
+    if (quantidade > comidas) posicao++;
+  }
+  return { saldo, comidas, posicao };
 }
 
 export function abrirConversoes(canal: string, membro: string) {

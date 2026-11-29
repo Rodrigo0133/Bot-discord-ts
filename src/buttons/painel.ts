@@ -2,6 +2,7 @@ import { verColecao } from './colecao';
 import { abrirFormularioConversao } from './converter';
 import { entrar } from './entrar';
 import { comprarNaLoja, verLoja } from './loja';
+import { prefixoAlimentarRena, responderARena } from './rena';
 import { ButtonStyle, MessageFlags, type ButtonInteraction } from 'discord.js';
 
 export const opcoes = [
@@ -42,6 +43,11 @@ export async function responderAoBotao(interacao: ButtonInteraction) {
 
   if (interacao.customId === idBotao('converter')) {
     await abrirFormularioConversao(interacao);
+    return;
+  }
+
+  if (interacao.customId === idBotao('rena') || interacao.customId.startsWith(prefixoAlimentarRena)) {
+    await responderARena(interacao);
     return;
   }
 
