@@ -5,6 +5,21 @@ const compraCargo = new Schema({
   emEntrega: { type: Boolean, required: true },
 }, { _id: false });
 
+const conversaoPendente = new Schema({
+  id: { type: String, required: true },
+  dia: { type: String, required: true },
+  quantidade: { type: Number, required: true },
+  estado: { type: String, enum: ['reservada', 'a-debitar', 'debitada'], required: true },
+  expira: Date,
+}, { _id: false });
+
+const conversoesMembro = new Schema({
+  dia: String,
+  usadas: Number,
+  ultimoId: String,
+  pendente: conversaoPendente,
+}, { _id: false });
+
 export type TipoBoost = 'cenouras' | 'conversao';
 
 const Plantacao = model('PlantacaoNatal', new Schema({
@@ -16,6 +31,7 @@ const Plantacao = model('PlantacaoNatal', new Schema({
   comprasCargos: { type: Map, of: compraCargo },
   boostsCenouras: { type: Map, of: Boolean },
   boostsConversao: { type: Map, of: Boolean },
+  conversoes: { type: Map, of: conversoesMembro },
 }));
 
 function calcularCredito(membro: string, quantidade: number | Record<string, unknown>) {
@@ -102,6 +118,71 @@ export async function comprarBoost(canal: string, membro: string, tipo: TipoBoos
   if (resultado.modifiedCount === 1) return 'comprado';
   const jaTem = await Plantacao.exists({ _id: canal, [boost]: true });
   return jaTem ? 'ja-tem' : 'saldo';
+}
+
+export function abrirConversoes(canal: string, membro: string) {
+  const registo = `conversoes.${membro}`;
+  const pendente = `${registo}.pendente`;
+  const boost = `boostsConversao.${membro}`;
+  const filtro = { _id: canal };
+
+  return {
+    async consultar() {
+      const plantacao = await Plantacao.findById(canal, { [registo]: 1, [boost]: 1 });
+      return {
+        registo: plantacao?.conversoes?.get(membro),
+        limite: plantacao?.boostsConversao?.get(membro) ? 1500 : 1000,
+      };
+    },
+
+    async reservar(id: string, dia: string, quantidade: number, agora: Date) {
+      const usadas = { $cond: [{ $eq: [`$${registo}.dia`, dia] }, `$${registo}.usadas`, 0] };
+      const limite = { $cond: [{ $eq: [`$${boost}`, true] }, 1500, 1000] };
+      const { dentroDoLimite } = calcularCredito(membro, quantidade);
+      const resultado = await Plantacao.updateOne({
+        ...filtro,
+        $and: [
+          { $or: [{ [pendente]: { $exists: false } }, { [`${pendente}.estado`]: 'reservada', [`${pendente}.expira`]: { $lte: agora } }] },
+          { $or: [{ [`${registo}.ultimoId`]: { $exists: false } }, { [`${registo}.ultimoId`]: { $lt: id } }] },
+          { $or: [{ [`${registo}.dia`]: { $exists: false } }, { [`${registo}.dia`]: { $lte: dia } }] },
+        ],
+        $expr: { $and: [{ $lte: [{ $add: [usadas, quantidade] }, limite] }, dentroDoLimite] },
+      }, { $set: { [pendente]: { id, dia, quantidade, estado: 'reservada', expira: new Date(agora.getTime() + 30_000) } } });
+      return resultado.modifiedCount === 1;
+    },
+
+    async iniciarDebito(id: string) {
+      const resultado = await Plantacao.updateOne({
+        ...filtro, [`${pendente}.id`]: id, [`${pendente}.estado`]: 'reservada', [`${pendente}.expira`]: { $gt: new Date() },
+      }, { $set: { [`${pendente}.estado`]: 'a-debitar' } });
+      return resultado.modifiedCount === 1;
+    },
+
+    async cancelar(id: string, estado: 'reservada' | 'a-debitar') {
+      await Plantacao.updateOne({ ...filtro, [`${pendente}.id`]: id, [`${pendente}.estado`]: estado }, { $unset: { [pendente]: 1 } });
+    },
+
+    async confirmarDebito(id: string) {
+      await Plantacao.updateOne({ ...filtro, [`${pendente}.id`]: id, [`${pendente}.estado`]: 'a-debitar' },
+        { $set: { [`${pendente}.estado`]: 'debitada' } });
+    },
+
+    async concluir(id: string) {
+      const quantidade = { $ifNull: [`$${pendente}.quantidade`, 0] };
+      const dia = `$${pendente}.dia`;
+      const usadas = { $cond: [{ $eq: [`$${registo}.dia`, dia] }, `$${registo}.usadas`, 0] };
+      const { campos, dentroDoLimite } = calcularCredito(membro, quantidade);
+      const resultado = await Plantacao.updateOne({
+        ...filtro, [`${pendente}.id`]: id, [`${pendente}.estado`]: 'debitada', $expr: dentroDoLimite,
+      }, [{ $set: {
+        ...campos,
+        [`${registo}.dia`]: dia,
+        [`${registo}.usadas`]: { $add: [usadas, quantidade] },
+        [`${registo}.ultimoId`]: id,
+      } }, { $unset: pendente }], { updatePipeline: true });
+      return resultado.modifiedCount === 1;
+    },
+  };
 }
 
 export function abrirCompraCargo(canal: string, membro: string, artigo: string, preco: number) {

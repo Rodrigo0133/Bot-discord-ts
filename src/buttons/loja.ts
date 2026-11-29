@@ -50,7 +50,7 @@ const artigos: { id: string; titulo: string; preco: number; descricao: string; c
   },
   {
     id: 'boost-conversao', titulo: 'Boost de conversão', preco: 10000,
-    descricao: 'Aumenta o limite diário em 500 cenouras quando a conversão estiver disponível. Compra única e permanente.',
+    descricao: 'Aumenta o limite diário de conversão em 500 cenouras. Compra única e permanente.',
     boost: 'conversao',
   },
   {

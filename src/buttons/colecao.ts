@@ -44,7 +44,7 @@ export async function verColecao(interacao: ButtonInteraction) {
 
   const boosts = [];
   if (colecao.boosts.cenouras) boosts.push('Boost de cenouras (+20% nas colheitas)');
-  if (colecao.boosts.conversao) boosts.push('Boost de conversão (+500 no limite diário, quando disponível)');
+  if (colecao.boosts.conversao) boosts.push('Boost de conversão (+500 no limite diário)');
 
   await interacao.editReply({
     embeds: [{

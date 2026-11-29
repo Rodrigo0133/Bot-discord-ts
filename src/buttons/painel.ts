@@ -1,4 +1,5 @@
 import { verColecao } from './colecao';
+import { abrirFormularioConversao } from './converter';
 import { entrar } from './entrar';
 import { comprarNaLoja, verLoja } from './loja';
 import { ButtonStyle, MessageFlags, type ButtonInteraction } from 'discord.js';
@@ -11,7 +12,7 @@ export const opcoes = [
   { id: 'rena', titulo: 'Rena', icone: '🦌', descricao: 'Alimenta a rena da LCN com cenouras. Quem lhe der mais comida ganha recompensas, incluindo o cargo @LCN | Xmas26.', botao: 'Alimentar', emoji: '🥕', estilo: ButtonStyle.Success },
   { id: 'carta', titulo: 'Querido Pai Natal…', icone: '💌', descricao: 'Escreve uma única carta ao Pai Natal e escolhe uma prenda para receber no Natal.', botao: 'Escrever', emoji: '✏️', estilo: ButtonStyle.Danger },
   { id: 'missoes', titulo: 'Missões Diárias', icone: '🎁', descricao: 'Completa as missões diárias para ganhar mais cenouras.', botao: 'Ver!', emoji: '⭐', estilo: ButtonStyle.Danger },
-  { id: 'converter', titulo: 'Converter Moedas', icone: '🪙', descricao: 'Converte moedas em cenouras, até um máximo de 1000 cenouras por dia.', botao: 'Converter', emoji: '🔄', estilo: ButtonStyle.Success },
+  { id: 'converter', titulo: 'Converter Moedas', icone: '🪙', descricao: 'Troca 100 moedas da carteira do UnbelievaBoat por 1 cenoura. Limite diário de 1.000 cenouras, ou 1.500 com o boost.', botao: 'Converter', emoji: '🔄', estilo: ButtonStyle.Success },
 ];
 
 export function idBotao(id: string) {
@@ -36,6 +37,11 @@ export async function responderAoBotao(interacao: ButtonInteraction) {
 
   if (interacao.customId.startsWith(`${idBotao('loja')}:`)) {
     await comprarNaLoja(interacao);
+    return;
+  }
+
+  if (interacao.customId === idBotao('converter')) {
+    await abrirFormularioConversao(interacao);
     return;
   }
 

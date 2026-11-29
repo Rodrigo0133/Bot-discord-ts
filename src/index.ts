@@ -1,6 +1,7 @@
 import { ligarBaseDados, desligarBaseDados } from './db/ligacao';
 import { loadEnvFile } from 'node:process';
-import { Client, Events, GatewayIntentBits } from 'discord.js';
+import { Client, Events, GatewayIntentBits, MessageFlags } from 'discord.js';
+import { formularioConversao, submeterConversao } from './buttons/converter';
 import { responderAoBotao } from './buttons/painel';
 import { comandoAdicionarCenouras, executarAdicionarCenouras } from './commands/add-carrots';
 import { canalId, publicarPainel } from './painel';
@@ -36,6 +37,17 @@ cliente.on(Events.InteractionCreate, interacao => {
     if (interacao.guildId === servidorEvento && interacao.commandName === comandoAdicionarCenouras.name) {
       executarAdicionarCenouras(interacao).catch(erro => console.error('Falha ao executar /add-carrots.', erro));
     }
+    return;
+  }
+  if (interacao.isModalSubmit() && interacao.channelId === canalId && interacao.customId === formularioConversao) {
+    submeterConversao(interacao).catch(async erro => {
+      console.error('Falha na conversão.', interacao.id, erro);
+      const content = 'Não consegui concluir o pedido. Consulta a tua Coleção antes de tentares novamente.';
+      const resposta = interacao.deferred || interacao.replied
+        ? interacao.editReply(content)
+        : interacao.reply({ content, flags: MessageFlags.Ephemeral });
+      await resposta.catch(erroResposta => console.error('Falha ao responder à conversão.', erroResposta));
+    });
     return;
   }
   if (!interacao.isButton()) return;
