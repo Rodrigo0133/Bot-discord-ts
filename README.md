@@ -10,7 +10,7 @@ Bot de Discord da LCN, desenvolvido em TypeScript na branch `bot-natal`. O paine
 
 ## Estado atual
 
-O levantamento compara as três fotografias do caderno com o código em `ce12827`. O `git pull` confirmou que esse era também o commit mais recente de `origin/bot-natal` no momento da verificação.
+O estado abaixo descreve o código atual. O fluxo do painel até à Coleção e as compras de cargos da Loja foram testados pelo programador no Discord.
 
 | Funcionalidade | Estado | Comportamento atual |
 | --- | --- | --- |
@@ -30,19 +30,21 @@ O levantamento compara as três fotografias do caderno com o código em `ce12827
 
 ## Próximos passos
 
-1. **Validar o que já existe.** Num servidor de teste, confirmar que o bot reutiliza o painel após reiniciar, que o cargo abre os canais previstos e que o segundo clique em **Entrar** recebe uma resposta privada. Confirmar que dois participantes conseguem colher na mesma mensagem, que cada um recebe apenas um crédito e que uma mensagem anterior não permite colher. Verificar o saldo e o ranking na coleção.
-2. **Loja.** Verificar as compras de cargos num servidor de teste. O pacote de Level custa 3.000 cenouras e contém os 20 cargos da roleta da `main`, do Level 1 ao Level 500. O Level 600 fica excluído. O bot recusa a compra sem cobrar se o membro já tiver um cargo do artigo. Se uma entrega ficar pendente, voltar a clicar no mesmo artigo retoma-a sem novo débito.
-   - **Boosts por concluir.** Podem ser comprados várias vezes e acumulam efeitos. Por agora, a duração definida é permanente, sem expiração. Rever esta regra e confirmar o cálculo da acumulação antes de fechar a funcionalidade.
+1. **Boosts da Loja e da Coleção.** Implementar a compra e mostrar os boosts ativos na Coleção. O esboço da Coleção mostra o boost de cenouras (+20%) e o de conversão (+500). O catálogo atual descreve esses efeitos por boost comprado, respetivamente sobre a colheita e sobre o limite diário de conversão. Cada tipo tem o seu temporizador. As três fotografias não mostram as durações, e a nota da Loja remete para `#futuro-lcn`. Recuperar os dois tempos e confirmar como funcionam a acumulação e a expiração quando há compras repetidas. Aplicar o boost de conversão quando a troca de moedas estiver implementada.
+2. **Restantes artigos da Loja.** As compras de cargos já foram testadas. O esboço indica 3.000 cenouras pelo pacote de cargos de Natal antigos e 3.000 pelo pacote de Level, com exclusão do Level 600. O pacote de Level contém os 20 cargos da roleta da `main`, do Level 1 ao Level 500. O bot recusa a compra sem cobrar se o membro já tiver um cargo do artigo. Se uma entrega ficar pendente, voltar a clicar no mesmo artigo retoma-a sem novo débito.
    - **Pets por concluir.** A referência da LCN é o catálogo de 20 espécies do UnbelievaBoat, com descoberta por raridade (Common 60%, Uncommon 28%, Rare 10%, Legendary 2%). A compra «Pet à escolha» permite escolher a espécie, e «Pet no nível máximo» destina-se a um pet que o membro já tem. A equipa pode fazer estas entregas com `/pet-manage give` e `/pet-manage set-level` do UnbelievaBoat. Falta decidir como encaminhar os pedidos da Loja para a equipa, ou se o bot de Natal terá pets próprios provisórios, sem ligação à coleção do UnbelievaBoat. [Guia de administração de pets](https://faq.unbelievaboat.com/dashboard/pets/)
-3. **Rena.** Mostrar um painel efémero com a imagem da rena, o saldo do membro, as cenouras que já deu e botões para a alimentar. Debitar as cenouras, guardar o total por participante e apurar quem mais contribuiu para atribuir as recompensas, incluindo o cargo Xmas26. Confirmar os valores dos botões, a imagem, a data de apuramento, as recompensas e a regra de desempate.
-4. **Querido Pai Natal…** Permitir que o participante escreva uma carta e escolha uma prenda para o dia de Natal. O painel atual anuncia uma única carta por participante. Confirmar as prendas disponíveis e como e quando a entrega deve ocorrer.
+3. **Rena.** Mostrar o painel efémero «Rena da LCN» com a imagem da rena, o saldo do membro e as cenouras que já deu. O esboço mostra botões de 50, 500 e 5.000 cenouras e um primeiro botão cujo valor precisa de confirmação. Debitar as cenouras, guardar o total por participante e atribuir a quem mais contribuiu as recompensas, incluindo o cargo Xmas 26. Confirmar a imagem, a data de apuramento, as restantes recompensas e a regra de desempate.
+4. **Querido Pai Natal…** Permitir que o participante escreva uma carta e escolha uma prenda para receber no dia de Natal. O painel atual anuncia uma única carta por participante. Confirmar as prendas disponíveis, a hora e o método de entrega.
 5. **Missões Diárias.** Mostrar as missões, acompanhar o progresso e atribuir o bónus em cenouras. Confirmar as tarefas, as recompensas e a hora de renovação.
 6. **Converter Moedas.** Permitir trocar moedas por cenouras e aplicar o limite de 1000 cenouras por dia mostrado no esboço. Confirmar a origem do saldo de moedas, a taxa de câmbio e quando o limite reinicia.
-7. **Completar os boosts da Coleção.** Mostrar os boosts ativos reais. O esboço sugere exemplos ligados às cenouras e à conversão. Confirmar como se obtêm, quanto duram e o efeito de cada um antes de os aplicar.
+
+## Diferença entre o esboço e a Plantação testada
+
+O esboço descreve uma colheita reservada ao primeiro membro a clicar, com uma espera de 10 segundos e um resultado público. Na versão testada, cada participante pode colher uma vez na mesma mensagem e recebe o resultado em privado. O intervalo de 100 a 1000 cenouras por colheita coincide com o esboço.
 
 ## Configuração e verificação local
 
 - Define `DISCORD_TOKEN` no ambiente ou num ficheiro `.env`. Define `MONGODB_URI` se usares uma instância diferente de `mongodb://127.0.0.1:27017/bot-natal`.
 - Os IDs do canal do painel, do canal da plantação e do cargo de participante estão em `src/painel.ts`, `src/buttons/plantacao.ts` e `src/buttons/entrar.ts`, respetivamente. Confirma estes IDs e as permissões do bot e do cargo antes de testar num servidor.
 - Com as dependências instaladas, usa `npm run dev` para arrancar em desenvolvimento. Para executar a versão compilada, usa `npm run build` e depois `npm start`.
-- A verificação de tipos com `npm.cmd run build -- --noEmit` passou. O comportamento no Discord e no MongoDB foi revisto pelo código e fica por testar num servidor.
+- A verificação de tipos com `npm.cmd run build -- --noEmit` passou. O fluxo do painel até à Coleção e as compras de cargos da Loja foram testados no Discord.
