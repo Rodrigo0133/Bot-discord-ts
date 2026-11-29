@@ -16,9 +16,9 @@ O estado abaixo descreve o código atual. O fluxo do painel até à Coleção e 
 | --- | --- | --- |
 | Painel | Implementado no código | Publica os oito botões com o banner e o divisor de Natal. Ao arrancar, procura uma mensagem anterior do próprio bot e atualiza-a. Se não encontrar uma, publica o painel. |
 | 1. Participar | Implementado no código | Atribui o cargo de participante e confirma no mesmo canal com uma resposta efémera. Se o membro já tiver o cargo, recebe uma mensagem a indicá-lo. O acesso aos outros canais depende das permissões configuradas no Discord. |
-| 2. Plantação | Implementado no código | O botão abre o canal da plantação. Há uma mensagem pública no arranque e novas colheitas a intervalos aleatórios de 30 a 180 minutos. Cada participante pode colher uma vez na mensagem atual e recebe entre 100 e 1000 cenouras, com confirmação privada no próprio canal. Quando sai a próxima colheita, a mensagem anterior perde o botão e fica encerrada. O MongoDB guarda o saldo e impede créditos repetidos. |
-| 3. Coleção | Parcial | Mostra o saldo e a posição individual no ranking numa resposta efémera aos participantes. O ranking usa o saldo atual e, em caso de empate, o total ganho e a antiguidade no servidor. Com saldo zero, mostra «Sem classificação». O campo de boosts mostra sempre «Nenhum». |
-| 4. Loja | Parcial | Abre um catálogo efémero com sete artigos. As compras de cargos de Natal antigos, dos cargos de Level e do cargo Xmas 26 estão ligadas ao saldo em cenouras. Os outros artigos estão desativados. |
+| 2. Plantação | Implementado no código | O botão abre o canal da plantação. Há uma mensagem pública no arranque e novas colheitas a intervalos aleatórios de 30 a 180 minutos. Cada participante pode colher uma vez na mensagem atual. A colheita base rende entre 100 e 1000 cenouras. O boost acrescenta 20%, com arredondamento para baixo. A confirmação é privada. Quando sai a próxima colheita, a mensagem anterior perde o botão e fica encerrada. O MongoDB guarda o saldo e impede créditos repetidos. |
+| 3. Coleção | Implementado no código | Mostra o saldo, os boosts comprados e a posição individual no ranking numa resposta efémera. O ranking usa o saldo atual e, em caso de empate, o total ganho e a antiguidade no servidor. Com saldo zero, mostra «Sem classificação». |
+| 4. Loja | Parcial | Abre um catálogo efémero com sete artigos. Permite comprar os cargos de Natal antigos, de Level e Xmas 26, assim como os dois boosts permanentes. Cada boost custa 10.000 cenouras e só pode ser comprado uma vez por participante. Os dois artigos de pets estão desativados. |
 | 5. Rena | Pendente | O botão mostra uma mensagem de teste. |
 | 6. Querido Pai Natal… | Pendente | O botão mostra uma mensagem de teste. |
 | 7. Missões Diárias | Pendente | O botão mostra uma mensagem de teste. |
@@ -30,7 +30,7 @@ O estado abaixo descreve o código atual. O fluxo do painel até à Coleção e 
 
 ## Próximos passos
 
-1. **Boosts da Loja e da Coleção.** Implementar a compra de boosts permanentes e mostrá-los na Coleção junto do saldo e da posição no ranking. O esboço mostra o boost de cenouras (+20%) e o de conversão (+500). O catálogo atual descreve esses efeitos por boost comprado, respetivamente sobre a colheita e sobre o limite diário de conversão. Confirmar o cálculo da acumulação para compras repetidas. Aplicar o boost de conversão quando a troca de moedas estiver implementada.
+1. **Validar os boosts no Discord.** Confirmar que os dois botões da Loja aceitam uma compra cada, recusam compras repetidas sem débito e mostram os boosts na Coleção. O boost de cenouras já se aplica às colheitas. O boost de conversão acrescentará 500 cenouras ao limite diário quando a troca de moedas estiver implementada.
 2. **Restantes artigos da Loja.** As compras de cargos já foram testadas. O esboço indica 3.000 cenouras pelo pacote de cargos de Natal antigos e 3.000 pelo pacote de Level, com exclusão do Level 600. O pacote de Level contém os 20 cargos da roleta da `main`, do Level 1 ao Level 500. O bot recusa a compra sem cobrar se o membro já tiver um cargo do artigo. Se uma entrega ficar pendente, voltar a clicar no mesmo artigo retoma-a sem novo débito.
    - **Pets por concluir.** A referência da LCN é o catálogo de 20 espécies do UnbelievaBoat, com descoberta por raridade (Common 60%, Uncommon 28%, Rare 10%, Legendary 2%). A compra «Pet à escolha» permite escolher a espécie, e «Pet no nível máximo» destina-se a um pet que o membro já tem. A equipa pode fazer estas entregas com `/pet-manage give` e `/pet-manage set-level` do UnbelievaBoat. Falta decidir como encaminhar os pedidos da Loja para a equipa, ou se o bot de Natal terá pets próprios provisórios, sem ligação à coleção do UnbelievaBoat. [Guia de administração de pets](https://faq.unbelievaboat.com/dashboard/pets/)
 3. **Rena.** Mostrar o painel efémero «Rena da LCN» com a imagem da rena, o saldo do membro e as cenouras que já deu. O esboço mostra botões de 50, 500 e 5.000 cenouras e um primeiro botão cujo valor precisa de confirmação. Debitar as cenouras, guardar o total por participante e atribuir a quem mais contribuiu as recompensas, incluindo o cargo Xmas 26. Confirmar a imagem, a data de apuramento, as restantes recompensas e a regra de desempate.
@@ -40,7 +40,7 @@ O estado abaixo descreve o código atual. O fluxo do painel até à Coleção e 
 
 ## Diferença entre o esboço e a Plantação testada
 
-O esboço descreve uma colheita reservada ao primeiro membro a clicar, com uma espera de 10 segundos e um resultado público. Na versão testada, cada participante pode colher uma vez na mesma mensagem e recebe o resultado em privado. O intervalo de 100 a 1000 cenouras por colheita coincide com o esboço.
+O esboço descreve uma colheita reservada ao primeiro membro a clicar, com uma espera de 10 segundos e um resultado público. Na versão testada, cada participante pode colher uma vez na mesma mensagem e recebe o resultado em privado. O intervalo base de 100 a 1000 cenouras por colheita coincide com o esboço.
 
 ## Configuração e verificação local
 

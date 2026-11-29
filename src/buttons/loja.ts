@@ -1,5 +1,5 @@
 import { ButtonStyle, ContainerBuilder, MessageFlags, type ButtonInteraction } from 'discord.js';
-import { abrirCompraCargo } from '../db/colheitas';
+import { abrirCompraCargo, comprarBoost, type TipoBoost } from '../db/colheitas';
 import { cargoParticipante } from './entrar';
 import { canalPlantacao } from './plantacao';
 
@@ -32,7 +32,7 @@ const cargosLevel = [
   '1396186073960288379', // 500
 ];
 
-const artigos: { id: string; titulo: string; preco: number; descricao: string; cargos?: string[] }[] = [
+const artigos: { id: string; titulo: string; preco: number; descricao: string; cargos?: string[]; boost?: TipoBoost }[] = [
   {
     id: 'natal-antigos', titulo: 'Cargos de Natal antigos', preco: 3000,
     descricao: `Recebe os cargos ${new Intl.ListFormat('pt-PT').format(cargosAntigos.map(id => `<@&${id}>`))}.`,
@@ -45,11 +45,13 @@ const artigos: { id: string; titulo: string; preco: number; descricao: string; c
   },
   {
     id: 'boost-cenouras', titulo: 'Boost de cenouras', preco: 10000,
-    descricao: 'Acrescenta 20% de cenouras às tuas colheitas por boost comprado.',
+    descricao: 'Acrescenta 20% de cenouras às tuas colheitas. Compra única e permanente.',
+    boost: 'cenouras',
   },
   {
     id: 'boost-conversao', titulo: 'Boost de conversão', preco: 10000,
-    descricao: 'Aumenta o limite diário de conversão em 500 cenouras por boost comprado.',
+    descricao: 'Aumenta o limite diário em 500 cenouras quando a conversão estiver disponível. Compra única e permanente.',
+    boost: 'conversao',
   },
   {
     id: 'pet-level', titulo: 'Pet no nível máximo', preco: 15000,
@@ -79,7 +81,7 @@ export async function verLoja(interacao: ButtonInteraction) {
         .setStyle(ButtonStyle.Success)
         .setEmoji(cenoura)
         .setLabel(String(artigo.preco).replace(/(\d)(\d{3})$/, '$1.$2'))
-        .setDisabled(!artigo.cargos)));
+        .setDisabled(!artigo.cargos && !artigo.boost)));
   }
 
   await interacao.reply({
@@ -91,14 +93,31 @@ export async function verLoja(interacao: ButtonInteraction) {
 
 export async function comprarNaLoja(interacao: ButtonInteraction) {
   const artigo = artigos.find(item => `${prefixoCompra}${item.id}` === interacao.customId);
-  if (!artigo?.cargos) return;
-  const cargos = artigo.cargos;
+  if (!artigo || (!artigo.cargos && !artigo.boost)) return;
   if (!interacao.inCachedGuild() || !interacao.member.roles.cache.has(cargoParticipante)) {
     await interacao.reply({ content: 'Entra no evento antes de comprares na loja.', flags: MessageFlags.Ephemeral });
     return;
   }
 
   await interacao.deferReply({ flags: MessageFlags.Ephemeral });
+  if (artigo.boost) {
+    try {
+      const resultado = await comprarBoost(canalPlantacao, interacao.user.id, artigo.boost, artigo.preco);
+      const respostas = {
+        comprado: `Compra concluída. **${artigo.titulo}** já aparece na tua Coleção.`,
+        'ja-tem': `Já tens o **${artigo.titulo}**. O teu saldo não foi alterado.`,
+        saldo: 'Não tens cenouras suficientes para este artigo.',
+      };
+      await interacao.editReply(respostas[resultado]);
+    } catch (erro) {
+      console.error('Falha ao processar a compra do boost.', erro);
+      await interacao.editReply('Não consegui confirmar a compra. Consulta a tua Coleção ou tenta novamente.');
+    }
+    return;
+  }
+
+  const cargos = artigo.cargos;
+  if (!cargos) return;
   const buscarMembro = () => interacao.guild.members.fetch({ user: interacao.user.id, force: true });
   const compra = abrirCompraCargo(canalPlantacao, interacao.user.id, artigo.id, artigo.preco);
   const jaTemCargo = 'Já tens um dos cargos deste artigo. A compra foi recusada sem cobrar cenouras.';

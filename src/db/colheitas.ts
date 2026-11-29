@@ -5,6 +5,8 @@ const compraCargo = new Schema({
   emEntrega: { type: Boolean, required: true },
 }, { _id: false });
 
+export type TipoBoost = 'cenouras' | 'conversao';
+
 const Plantacao = model('PlantacaoNatal', new Schema({
   _id: { type: String, required: true },
   aberta: String,
@@ -12,9 +14,11 @@ const Plantacao = model('PlantacaoNatal', new Schema({
   saldos: { type: Map, of: Number },
   totalGanho: { type: Map, of: Number },
   comprasCargos: { type: Map, of: compraCargo },
+  boostsCenouras: { type: Map, of: Boolean },
+  boostsConversao: { type: Map, of: Boolean },
 }));
 
-function calcularCredito(membro: string, quantidade: number) {
+function calcularCredito(membro: string, quantidade: number | Record<string, unknown>) {
   const saldo = `saldos.${membro}`;
   const total = `totalGanho.${membro}`;
   const saldoAnterior = { $ifNull: [`$${saldo}`, 0] };
@@ -50,14 +54,17 @@ export function abrirColheitas(canal: string) {
     async colher(mensagem: string, membro: string, cenouras: number) {
       // Registar o participante e creditar o saldo são uma única escrita no MongoDB.
       const colheita = { _id: canal, aberta: mensagem };
-      const { campos, dentroDoLimite } = calcularCredito(membro, cenouras);
-      const resultado = await Plantacao.updateOne({ ...colheita, recolheram: { $ne: membro }, $expr: dentroDoLimite }, [
+      const boost = `boostsCenouras.${membro}`;
+      const comBoost = Math.floor(cenouras * 120 / 100);
+      const quantidade = { $cond: [{ $eq: [`$${boost}`, true] }, comBoost, cenouras] };
+      const { campos, dentroDoLimite } = calcularCredito(membro, quantidade);
+      const anterior = await Plantacao.findOneAndUpdate({ ...colheita, recolheram: { $ne: membro }, $expr: dentroDoLimite }, [
         { $set: {
           ...campos,
           recolheram: { $concatArrays: [{ $ifNull: ['$recolheram', []] }, [membro]] },
         } },
-      ], { updatePipeline: true });
-      if (resultado.modifiedCount === 1) return 'creditada';
+      ], { updatePipeline: true, returnDocument: 'before', projection: { [boost]: 1 } });
+      if (anterior) return anterior.boostsCenouras?.get(membro) === true ? comBoost : cenouras;
       const atual = await Plantacao.findOne(colheita, { recolheram: 1 }).lean();
       if (!atual) return 'encerrada';
       return atual.recolheram?.includes(membro) ? 'repetida' : 'limite';
@@ -65,12 +72,36 @@ export function abrirColheitas(canal: string) {
   };
 }
 
-export async function consultarSaldos(canal: string) {
-  const plantacao = await Plantacao.findById(canal, { saldos: 1, totalGanho: 1 });
+export async function consultarSaldos(canal: string, membro: string) {
+  const plantacao = await Plantacao.findById(canal, {
+    saldos: 1, totalGanho: 1, [`boostsCenouras.${membro}`]: 1, [`boostsConversao.${membro}`]: 1,
+  });
   return {
     saldos: plantacao?.saldos ?? new Map<string, number>(),
     totais: plantacao?.totalGanho ?? new Map<string, number>(),
+    boosts: {
+      cenouras: plantacao?.boostsCenouras?.get(membro) === true,
+      conversao: plantacao?.boostsConversao?.get(membro) === true,
+    },
   };
+}
+
+export async function comprarBoost(canal: string, membro: string, tipo: TipoBoost, preco: number) {
+  const campo = tipo === 'cenouras' ? 'boostsCenouras' : 'boostsConversao';
+  const boost = `${campo}.${membro}`;
+  const saldo = `saldos.${membro}`;
+  const total = `totalGanho.${membro}`;
+  const resultado = await Plantacao.updateOne(
+    { _id: canal, [saldo]: { $gte: preco }, [boost]: { $ne: true } },
+    [{ $set: {
+      [saldo]: { $subtract: [`$${saldo}`, preco] },
+      [total]: { $ifNull: [`$${total}`, `$${saldo}`] },
+      [boost]: true,
+    } }], { updatePipeline: true },
+  );
+  if (resultado.modifiedCount === 1) return 'comprado';
+  const jaTem = await Plantacao.exists({ _id: canal, [boost]: true });
+  return jaTem ? 'ja-tem' : 'saldo';
 }
 
 export function abrirCompraCargo(canal: string, membro: string, artigo: string, preco: number) {

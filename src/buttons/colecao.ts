@@ -4,9 +4,9 @@ import { cargoParticipante } from './entrar';
 import { canalPlantacao } from './plantacao';
 
 async function consultarColecao(membro: GuildMember) {
-  const { saldos, totais } = await consultarSaldos(canalPlantacao);
+  const { saldos, totais, boosts } = await consultarSaldos(canalPlantacao, membro.id);
   const saldo = saldos.get(membro.id) ?? 0;
-  if (saldo === 0) return { saldo, posicao: null };
+  if (saldo === 0) return { saldo, posicao: null, boosts };
 
   const ganho = totais.get(membro.id) ?? saldo;
   let posicao = 1;
@@ -23,7 +23,7 @@ async function consultarColecao(membro: GuildMember) {
       if (!(erro instanceof DiscordAPIError && erro.code === RESTJSONErrorCodes.UnknownMember)) throw erro;
     }
   }
-  return { saldo, posicao };
+  return { saldo, posicao, boosts };
 }
 
 export async function verColecao(interacao: ButtonInteraction) {
@@ -42,13 +42,17 @@ export async function verColecao(interacao: ButtonInteraction) {
     return;
   }
 
+  const boosts = [];
+  if (colecao.boosts.cenouras) boosts.push('Boost de cenouras (+20% nas colheitas)');
+  if (colecao.boosts.conversao) boosts.push('Boost de conversão (+500 no limite diário, quando disponível)');
+
   await interacao.editReply({
     embeds: [{
       title: '🧰 Coleção',
       color: 0xad6f40,
       fields: [
         { name: '🥕 Saldo atual', value: String(colecao.saldo) },
-        { name: '✨ Boosts ativos', value: 'Nenhum' },
+        { name: '✨ Boosts', value: boosts.join('\n') || 'Nenhum' },
         { name: '🏆 Ranking', value: colecao.posicao === null ? 'Sem classificação' : `${colecao.posicao}.º lugar` },
       ],
     }],

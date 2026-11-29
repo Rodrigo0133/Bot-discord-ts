@@ -56,12 +56,11 @@ export function criarPlantacao() {
     const cenouras = randomInt(100, 1001);
     const resultado = await colheitas.colher(interacao.message.id, interacao.user.id, cenouras);
     const respostas = {
-      creditada: `Colheste **${cenouras} cenouras**! 🥕`,
       repetida: 'Já colheste nesta colheita.',
       encerrada: 'Esta colheita já terminou.',
       limite: 'Esta colheita ultrapassaria o teu limite de cenouras.',
     };
-    await interacao.editReply(respostas[resultado]);
+    await interacao.editReply(typeof resultado === 'number' ? `Colheste **${resultado} cenouras**! 🥕` : respostas[resultado]);
   }
 
   return { iniciar, colher };
