@@ -1,3 +1,4 @@
+import { botaoEscreverCarta, escreverCarta, verPainelCarta } from './carta';
 import { verColecao } from './colecao';
 import { abrirFormularioConversao } from './converter';
 import { entrar } from './entrar';
@@ -54,6 +55,16 @@ export async function responderAoBotao(interacao: ButtonInteraction) {
 
   if (interacao.customId === idBotao('missoes')) {
     await verMissaoDiaria(interacao);
+    return;
+  }
+
+  if (interacao.customId === idBotao('carta')) {
+    await verPainelCarta(interacao);
+    return;
+  }
+
+  if (interacao.customId === botaoEscreverCarta) {
+    await escreverCarta(interacao);
     return;
   }
 

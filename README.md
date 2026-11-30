@@ -20,7 +20,7 @@ O estado abaixo descreve o código atual. O fluxo do painel até à Coleção e 
 | 3. Coleção | Implementado no código | Mostra o saldo, os boosts comprados e a posição individual no ranking numa resposta efémera. O ranking usa o saldo atual e, em caso de empate, o total ganho e a antiguidade no servidor. Com saldo zero, mostra «Sem classificação». |
 | 4. Loja | Parcial | Abre um catálogo efémero com sete artigos. Permite comprar os cargos de Natal antigos, de Level e Xmas 26, assim como os dois boosts permanentes. Cada boost custa 10.000 cenouras e só pode ser comprado uma vez por participante. Os dois artigos de pets estão desativados. |
 | 5. Rena | Implementado no código | Abre o painel privado «Rena da LCN» com o saldo, as cenouras dadas e a posição na classificação. Os botões dão 1, 50, 500 ou 5.000 cenouras. O MongoDB guarda os totais por participante. |
-| 6. Querido Pai Natal… | Pendente | O botão mostra uma mensagem de teste. |
+| 6. Querido Pai Natal… | Implementado no código | Abre um painel privado com o banner, a lista de prendas e o botão «Escrever Carta». Cada participante pode escolher uma única prenda e enviar uma carta. O MongoDB guarda a carta e o bot encaminha-a para o canal privado da equipa. |
 | 7. Missões Diárias | Implementado no código | Sorteia uma missão diária por participante. O painel privado mostra o progresso e «✅ Já feita» após o crédito automático de 1.000 cenouras. A missão renova às 08:00, hora de Lisboa. |
 | 8. Converter Moedas | Implementado no código | O participante escolhe quantas cenouras quer receber. O bot debita 100 moedas da carteira do UnbelievaBoat por cenoura e credita a Coleção. O limite é de 1.000 cenouras por dia, ou 1.500 com o boost. Renova às 08:00, hora de Lisboa. |
 
@@ -34,7 +34,7 @@ O estado abaixo descreve o código atual. O fluxo do painel até à Coleção e 
 2. **Restantes artigos da Loja.** As compras de cargos já foram testadas. O esboço indica 3.000 cenouras pelo pacote de cargos de Natal antigos e 3.000 pelo pacote de Level, com exclusão do Level 600. O pacote de Level contém os 20 cargos da roleta da `main`, do Level 1 ao Level 500. O bot recusa a compra sem cobrar se o membro já tiver um cargo do artigo. Se uma entrega ficar pendente, voltar a clicar no mesmo artigo retoma-a sem novo débito.
    - **Pets por concluir.** A referência da LCN é o catálogo de 20 espécies do UnbelievaBoat, com descoberta por raridade (Common 60%, Uncommon 28%, Rare 10%, Legendary 2%). A compra «Pet à escolha» permite escolher a espécie, e «Pet no nível máximo» destina-se a um pet que o membro já tem. A equipa pode fazer estas entregas com `/pet-manage give` e `/pet-manage set-level` do UnbelievaBoat. Falta decidir como encaminhar os pedidos da Loja para a equipa, ou se o bot de Natal terá pets próprios provisórios, sem ligação à coleção do UnbelievaBoat. [Guia de administração de pets](https://faq.unbelievaboat.com/dashboard/pets/)
 3. **Rena.** Adicionar a imagem quando for fornecida. Usar a classificação guardada no MongoDB para apurar quem mais contribuiu e entregar a recompensa manualmente no final do evento. O esboço inclui o cargo Xmas 26 entre as recompensas.
-4. **Querido Pai Natal…** Permitir que o participante escreva uma carta e escolha uma prenda para receber no dia de Natal. O painel atual anuncia uma única carta por participante. As prendas serão entregues manualmente. Confirmar as opções disponíveis.
+4. **Querido Pai Natal…** Usar as cartas do canal privado para entregar manualmente as prendas no dia 25 de dezembro.
 5. **Validar as Missões Diárias no Discord.** Confirmar o progresso nas seis atividades, o crédito único e a renovação das 08:00.
 
 ## Missões Diárias
@@ -49,6 +49,12 @@ Só membros com o cargo de participante podem progredir e receber o prémio. Cad
 - Estar numa call com mais três pessoas. Fica concluída assim que estiverem pelo menos quatro pessoas no mesmo canal, excluindo contas de bots.
 
 O bot precisa de ler os três canais e de ter **Server Members Intent**, **Presence Intent** e **Message Content Intent** ativos no Discord Developer Portal. Se o webhook do UnbelievaBoat for recriado, atualiza o ID em `src/missoes-diarias.ts`.
+
+## Cartas para o Pai Natal
+
+O formulário aceita um único pedido por participante. As opções são um cargo exclusivo permitido, um pet, o nível máximo num pet que o membro já tem, até 500.000 moedas, o pacote de cargos de Level sem o Level 600 ou 1 Chicken. O cargo Xmas 26 e os cargos da equipa estão excluídos. A equipa confirma os detalhes dos pedidos antes da entrega manual.
+
+O canal de destino tem o ID `1576988028855910542`. Deve ser privado, com permissões para o bot o ver, enviar mensagens e anexar embeds. Cada mensagem inclui o autor, o presente, a carta e uma referência. Se o destino estiver indisponível, clicar novamente em «Escrever Carta» tenta entregar a carta guardada. Se uma entrega ficar por confirmar, a equipa pode procurar a referência no canal e na coleção `cartapainatals` antes de retomar qualquer envio.
 
 ## Conversões pendentes
 

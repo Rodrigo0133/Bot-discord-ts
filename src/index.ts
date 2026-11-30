@@ -2,6 +2,7 @@ import { ligarBaseDados, desligarBaseDados } from './db/ligacao';
 import { loadEnvFile } from 'node:process';
 import { Client, Events, GatewayIntentBits, MessageFlags, Partials } from 'discord.js';
 import { acompanharMissoes } from './atividade-missoes';
+import { formularioCarta, submeterCarta } from './buttons/carta';
 import { formularioConversao, submeterConversao } from './buttons/converter';
 import { responderAoBotao } from './buttons/painel';
 import { comandoAdicionarCenouras, executarAdicionarCenouras } from './commands/add-carrots';
@@ -47,14 +48,20 @@ cliente.on(Events.InteractionCreate, interacao => {
     }
     return;
   }
-  if (interacao.isModalSubmit() && interacao.channelId === canalId && interacao.customId === formularioConversao) {
-    submeterConversao(interacao).catch(async erro => {
-      console.error('Falha na conversão.', interacao.id, erro);
-      const content = 'Não consegui concluir o pedido. Consulta a tua Coleção antes de tentares novamente.';
+  if (interacao.isModalSubmit() && interacao.channelId === canalId) {
+    const submeter = interacao.customId === formularioConversao ? submeterConversao
+      : interacao.customId === formularioCarta ? submeterCarta : null;
+    if (!submeter) return;
+
+    submeter(interacao).catch(async erro => {
+      console.error('Falha ao processar o formulário.', interacao.id, erro instanceof Error ? erro.name : 'Erro');
+      const content = interacao.customId === formularioCarta
+        ? 'Não consegui confirmar o estado da carta. Volta a abrir **Escrever Carta**.'
+        : 'Não consegui concluir o pedido. Consulta a tua Coleção antes de tentares novamente.';
       const resposta = interacao.deferred || interacao.replied
         ? interacao.editReply(content)
         : interacao.reply({ content, flags: MessageFlags.Ephemeral });
-      await resposta.catch(erroResposta => console.error('Falha ao responder à conversão.', erroResposta));
+      await resposta.catch(erroResposta => console.error('Falha ao responder ao formulário.', erroResposta));
     });
     return;
   }
