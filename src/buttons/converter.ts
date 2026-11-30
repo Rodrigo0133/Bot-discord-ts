@@ -3,25 +3,13 @@ import {
   type ButtonInteraction, type ModalSubmitInteraction,
 } from 'discord.js';
 import { abrirConversoes } from '../db/colheitas';
+import { diaDoEvento } from '../dia-evento';
 import { cargoParticipante } from './entrar';
 import { canalPlantacao } from './plantacao';
 
 export const formularioConversao = 'lcnxmas26:converter:formulario';
 const campoQuantidade = 'cenouras';
 const moedasPorCenoura = 100;
-const relogioLisboa = new Intl.DateTimeFormat('en-CA', {
-  timeZone: 'Europe/Lisbon', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23',
-});
-
-export function diaDeConversao(data: Date) {
-  const partes = Object.fromEntries(relogioLisboa.formatToParts(data).map(({ type, value }) => [type, value]));
-  const dia = `${partes.year}-${partes.month}-${partes.day}`;
-  if (Number(partes.hour) >= 8) return dia;
-
-  const anterior = new Date(`${dia}T00:00:00Z`);
-  anterior.setUTCDate(anterior.getUTCDate() - 1);
-  return anterior.toISOString().slice(0, 10);
-}
 
 export async function abrirFormularioConversao(interacao: ButtonInteraction) {
   if (!interacao.inCachedGuild() || !interacao.member.roles.cache.has(cargoParticipante)) {
@@ -60,7 +48,7 @@ export async function submeterConversao(interacao: ModalSubmitInteraction) {
   const quantidade = Number(entrada);
   const custo = quantidade * moedasPorCenoura;
   const agora = new Date();
-  const dia = diaDeConversao(agora);
+  const dia = diaDoEvento(agora);
   const conversoes = abrirConversoes(canalPlantacao, user.id);
   const url = `https://unbelievaboat.com/api/v1/guilds/${guildId}/users/${user.id}`;
   const headers = { Authorization: token };

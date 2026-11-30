@@ -2,6 +2,7 @@ import { verColecao } from './colecao';
 import { abrirFormularioConversao } from './converter';
 import { entrar } from './entrar';
 import { comprarNaLoja, verLoja } from './loja';
+import { verMissaoDiaria } from './missoes';
 import { prefixoAlimentarRena, responderARena } from './rena';
 import { ButtonStyle, MessageFlags, type ButtonInteraction } from 'discord.js';
 
@@ -12,7 +13,7 @@ export const opcoes = [
   { id: 'loja', titulo: 'Loja', icone: '🏪', descricao: 'Troca cenouras por recursos, incluindo o cargo @LCN | Xmas26.', botao: 'Ver!', emoji: '🛒', estilo: ButtonStyle.Danger },
   { id: 'rena', titulo: 'Rena', icone: '🦌', descricao: 'Alimenta a rena da LCN com cenouras. Quem lhe der mais comida ganha recompensas, incluindo o cargo @LCN | Xmas26.', botao: 'Alimentar', emoji: '🥕', estilo: ButtonStyle.Success },
   { id: 'carta', titulo: 'Querido Pai Natal…', icone: '💌', descricao: 'Escreve uma única carta ao Pai Natal e escolhe uma prenda para receber no Natal.', botao: 'Escrever', emoji: '✏️', estilo: ButtonStyle.Danger },
-  { id: 'missoes', titulo: 'Missões Diárias', icone: '🎁', descricao: 'Completa as missões diárias para ganhar mais cenouras.', botao: 'Ver!', emoji: '⭐', estilo: ButtonStyle.Danger },
+  { id: 'missoes', titulo: 'Missões Diárias', icone: '🎁', descricao: 'Completa a tua missão do dia para ganhar cenouras.', botao: 'Ver!', emoji: '⭐', estilo: ButtonStyle.Danger },
   { id: 'converter', titulo: 'Converter Moedas', icone: '🪙', descricao: 'Troca 100 moedas da carteira do UnbelievaBoat por 1 cenoura. Limite diário de 1.000 cenouras, ou 1.500 com o boost.', botao: 'Converter', emoji: '🔄', estilo: ButtonStyle.Success },
 ];
 
@@ -48,6 +49,11 @@ export async function responderAoBotao(interacao: ButtonInteraction) {
 
   if (interacao.customId === idBotao('rena') || interacao.customId.startsWith(prefixoAlimentarRena)) {
     await responderARena(interacao);
+    return;
+  }
+
+  if (interacao.customId === idBotao('missoes')) {
+    await verMissaoDiaria(interacao);
     return;
   }
 

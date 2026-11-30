@@ -1,6 +1,7 @@
 import { ligarBaseDados, desligarBaseDados } from './db/ligacao';
 import { loadEnvFile } from 'node:process';
-import { Client, Events, GatewayIntentBits, MessageFlags } from 'discord.js';
+import { Client, Events, GatewayIntentBits, MessageFlags, Partials } from 'discord.js';
+import { acompanharMissoes } from './atividade-missoes';
 import { formularioConversao, submeterConversao } from './buttons/converter';
 import { responderAoBotao } from './buttons/painel';
 import { comandoAdicionarCenouras, executarAdicionarCenouras } from './commands/add-carrots';
@@ -14,13 +15,20 @@ try {
 } catch (erro) {
   if ((erro as NodeJS.ErrnoException).code !== 'ENOENT') throw erro;
 }
-const cliente = new Client({ intents: [GatewayIntentBits.Guilds] });
+const cliente = new Client({
+  intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers, GatewayIntentBits.GuildPresences,
+    GatewayIntentBits.GuildVoiceStates, GatewayIntentBits.GuildMessages, GatewayIntentBits.GuildMessageReactions,
+    GatewayIntentBits.MessageContent],
+  partials: [Partials.Message, Partials.Reaction],
+});
+const iniciarMissoes = acompanharMissoes(cliente);
 let servidorEvento: string | undefined;
 
 cliente.once(Events.ClientReady, bot => {
   publicarPainel(bot).then(async servidor => {
     await plantacao.iniciar(bot);
     servidorEvento = servidor.id;
+    iniciarMissoes(servidor);
     await servidor.commands.create(comandoAdicionarCenouras).catch(erro => {
       console.error('Falha ao registar /add-carrots.', erro);
     });

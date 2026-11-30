@@ -21,7 +21,7 @@ O estado abaixo descreve o código atual. O fluxo do painel até à Coleção e 
 | 4. Loja | Parcial | Abre um catálogo efémero com sete artigos. Permite comprar os cargos de Natal antigos, de Level e Xmas 26, assim como os dois boosts permanentes. Cada boost custa 10.000 cenouras e só pode ser comprado uma vez por participante. Os dois artigos de pets estão desativados. |
 | 5. Rena | Implementado no código | Abre o painel privado «Rena da LCN» com o saldo, as cenouras dadas e a posição na classificação. Os botões dão 1, 50, 500 ou 5.000 cenouras. O MongoDB guarda os totais por participante. |
 | 6. Querido Pai Natal… | Pendente | O botão mostra uma mensagem de teste. |
-| 7. Missões Diárias | Pendente | O botão mostra uma mensagem de teste. |
+| 7. Missões Diárias | Implementado no código | Sorteia uma missão diária por participante. O painel privado mostra o progresso e «✅ Já feita» após o crédito automático de 1.000 cenouras. A missão renova às 08:00, hora de Lisboa. |
 | 8. Converter Moedas | Implementado no código | O participante escolhe quantas cenouras quer receber. O bot debita 100 moedas da carteira do UnbelievaBoat por cenoura e credita a Coleção. O limite é de 1.000 cenouras por dia, ou 1.500 com o boost. Renova às 08:00, hora de Lisboa. |
 
 ## Comando de administração
@@ -34,8 +34,21 @@ O estado abaixo descreve o código atual. O fluxo do painel até à Coleção e 
 2. **Restantes artigos da Loja.** As compras de cargos já foram testadas. O esboço indica 3.000 cenouras pelo pacote de cargos de Natal antigos e 3.000 pelo pacote de Level, com exclusão do Level 600. O pacote de Level contém os 20 cargos da roleta da `main`, do Level 1 ao Level 500. O bot recusa a compra sem cobrar se o membro já tiver um cargo do artigo. Se uma entrega ficar pendente, voltar a clicar no mesmo artigo retoma-a sem novo débito.
    - **Pets por concluir.** A referência da LCN é o catálogo de 20 espécies do UnbelievaBoat, com descoberta por raridade (Common 60%, Uncommon 28%, Rare 10%, Legendary 2%). A compra «Pet à escolha» permite escolher a espécie, e «Pet no nível máximo» destina-se a um pet que o membro já tem. A equipa pode fazer estas entregas com `/pet-manage give` e `/pet-manage set-level` do UnbelievaBoat. Falta decidir como encaminhar os pedidos da Loja para a equipa, ou se o bot de Natal terá pets próprios provisórios, sem ligação à coleção do UnbelievaBoat. [Guia de administração de pets](https://faq.unbelievaboat.com/dashboard/pets/)
 3. **Rena.** Adicionar a imagem quando for fornecida. Usar a classificação guardada no MongoDB para apurar quem mais contribuiu e entregar a recompensa manualmente no final do evento. O esboço inclui o cargo Xmas 26 entre as recompensas.
-4. **Querido Pai Natal…** Permitir que o participante escreva uma carta e escolha uma prenda para receber no dia de Natal. O painel atual anuncia uma única carta por participante. Confirmar as prendas disponíveis, a hora e o método de entrega.
-5. **Missões Diárias.** Mostrar as missões, acompanhar o progresso e atribuir o bónus em cenouras. Confirmar as tarefas, as recompensas e a hora de renovação.
+4. **Querido Pai Natal…** Permitir que o participante escreva uma carta e escolha uma prenda para receber no dia de Natal. O painel atual anuncia uma única carta por participante. As prendas serão entregues manualmente. Confirmar as opções disponíveis.
+5. **Validar as Missões Diárias no Discord.** Confirmar o progresso nas seis atividades, o crédito único e a renovação das 08:00.
+
+## Missões Diárias
+
+Só membros com o cargo de participante podem progredir e receber o prémio. Cada membro recebe uma das seis missões, sorteada para o dia. O bot credita automaticamente 1.000 cenouras ao concluir a missão. Tanto o valor do prémio como a meta de 100 números do contador são provisórios.
+
+- Acumular duas horas em call, fora do canal AFK. O Discord tem de indicar uma sessão ativa em desktop com estado online ou ocupado. Estar em mute conta.
+- Enviar «Bom Natal» no `chat-geral`.
+- Fazer `/work`, `/slut` e `/crime` no UnbelievaBoat. O bot lê os três motivos no webhook do canal `economia-log`.
+- Acumular 30 minutos de partilha por Go Live em calls do servidor.
+- Enviar 100 números aceites pelo Counting no canal `contador`. Conta uma vez por mensagem com ✅ do próprio Counting.
+- Estar numa call com mais três pessoas. Fica concluída assim que estiverem pelo menos quatro pessoas no mesmo canal, excluindo contas de bots.
+
+O bot precisa de ler os três canais e de ter **Server Members Intent**, **Presence Intent** e **Message Content Intent** ativos no Discord Developer Portal. Se o webhook do UnbelievaBoat for recriado, atualiza o ID em `src/missoes-diarias.ts`.
 
 ## Conversões pendentes
 

@@ -1,4 +1,5 @@
 import { model, Schema } from 'mongoose';
+import { missaoDoMembro, missoes, premioMissao, type Missao } from '../missoes-diarias';
 
 const compraCargo = new Schema({
   id: { type: String, required: true },
@@ -20,6 +21,14 @@ const conversoesMembro = new Schema({
   pendente: conversaoPendente,
 }, { _id: false });
 
+const missaoDiaria = new Schema({
+  dia: { type: String, required: true },
+  progresso: { type: Number, required: true },
+  feita: { type: Boolean, required: true },
+  marcas: [String],
+  ate: Number,
+}, { _id: false });
+
 export type TipoBoost = 'cenouras' | 'conversao';
 
 const Plantacao = model('PlantacaoNatal', new Schema({
@@ -33,6 +42,7 @@ const Plantacao = model('PlantacaoNatal', new Schema({
   boostsConversao: { type: Map, of: Boolean },
   conversoes: { type: Map, of: conversoesMembro },
   cenourasRena: { type: Map, of: Number },
+  missoesDiarias: { type: Map, of: missaoDiaria },
 }));
 
 function calcularCredito(membro: string, quantidade: number | Record<string, unknown>) {
@@ -56,6 +66,56 @@ export async function adicionarCenouras(canal: string, membro: string, quantidad
   const resultado = await Plantacao.updateOne({ _id: canal, $expr: dentroDoLimite },
     [{ $set: campos }], { updatePipeline: true });
   return resultado.modifiedCount === 1;
+}
+
+function chaveMissao(membro: string, dia: string) {
+  // Conserva as duas últimas posições diárias para fechar intervalos que cruzam as 08:00.
+  const numeroDia = Math.floor(Date.parse(dia) / 86_400_000);
+  return `${membro}:${numeroDia % 2}`;
+}
+
+export async function consultarMissaoDiaria(canal: string, membro: string, dia: string) {
+  const chave = chaveMissao(membro, dia);
+  const plantacao = await Plantacao.findById(canal, { [`missoesDiarias.${chave}`]: 1 });
+  const estado = plantacao?.missoesDiarias?.get(chave);
+  return estado?.dia === dia ? { progresso: estado.progresso, feita: estado.feita } : { progresso: 0, feita: false };
+}
+
+export async function registarProgressoMissao(
+  canal: string, membro: string, dia: string, tipo: Missao, atividade: string | { inicio: number; fim: number },
+) {
+  if (missaoDoMembro(membro, dia) !== tipo) return false;
+
+  const registo = `missoesDiarias.${chaveMissao(membro, dia)}`;
+  const mesmoDia = { $eq: [`$${registo}.dia`, dia] };
+  const anterior = { $cond: [mesmoDia, `$${registo}.progresso`, 0] };
+  const marcas = { $cond: [mesmoDia, { $ifNull: [`$${registo}.marcas`, []] }, []] };
+  const ate = { $cond: [mesmoDia, { $ifNull: [`$${registo}.ate`, 0] }, 0] };
+  const incremento = typeof atividade === 'string'
+    ? { $cond: [{ $in: [atividade, marcas] }, 0, 1] }
+    : { $max: [0, { $subtract: [atividade.fim, { $max: [atividade.inicio, ate] }] }] };
+  const progresso = { $min: [missoes[tipo].meta, { $add: [anterior, incremento] }] };
+  const feita = { $gte: [progresso, missoes[tipo].meta] };
+  const { campos, dentroDoLimite } = calcularCredito(membro, premioMissao);
+  const premio = Object.fromEntries(Object.entries(campos).map(([campo, valor]) => [campo,
+    { $cond: [feita, valor, { $ifNull: [`$${campo}`, '$$REMOVE'] }] },
+  ]));
+
+  // Progresso, conclusão e crédito ficam na mesma escrita, mesmo com eventos simultâneos.
+  const plantacao = await Plantacao.findOneAndUpdate({
+    _id: canal,
+    $or: [{ [`${registo}.dia`]: { $exists: false } }, { [`${registo}.dia`]: { $lt: dia } },
+      { [`${registo}.dia`]: dia, [`${registo}.feita`]: { $ne: true } }],
+    $expr: { $and: [{ $gt: [incremento, 0] }, { $or: [{ $not: [feita] }, dentroDoLimite] }] },
+  }, [{ $set: {
+    ...premio,
+    [`${registo}.dia`]: dia,
+    [`${registo}.progresso`]: progresso,
+    [`${registo}.feita`]: feita,
+    [`${registo}.marcas`]: typeof atividade === 'string' ? { $concatArrays: [marcas, [atividade]] } : [],
+    [`${registo}.ate`]: typeof atividade === 'string' ? 0 : atividade.fim,
+  } }], { updatePipeline: true, returnDocument: 'after', projection: { [`${registo}.feita`]: 1 } });
+  return plantacao?.missoesDiarias?.get(chaveMissao(membro, dia))?.feita === true;
 }
 
 export function abrirColheitas(canal: string) {
