@@ -32,6 +32,27 @@ O estado abaixo descreve o código atual. O fluxo do painel até à Coleção e 
 
 Executa `npm test` para correr os testes automatizados com o test runner nativo do Node.js através do `tsx` já instalado no projeto. Os testes cobrem autorização e validação de quantidades, cálculo do boost, operações MongoDB da colheita e do crédito administrativo (com métodos do modelo simulados), mudança do dia do evento, sorteio determinístico das missões, parsing do webhook de economia e divisão de sessões de voz às 08:00. O GitHub Actions executa `npm ci`, `npm test` e `npm run build` em cada push e pull request para `bot-natal`.
 
+## Deploy no Wispbyte (512 MB)
+
+Desenvolve em `bot-natal`. Quando um push passa nos testes e na compilação, o job `publicar` volta a compilar com Node.js 22 no GitHub Actions e substitui o ramo `wispbyte` por um único commit. A mensagem desse commit identifica a versão de `bot-natal`. Os pull requests só executam as verificações.
+
+O ramo `wispbyte` contém apenas `dist/`, `assets/`, `package.json`, `package-lock.json` e `index.js`. Não edites este ramo à mão, porque a próxima publicação substitui o seu conteúdo. O servidor instala apenas as dependências de produção e arranca o JavaScript já compilado.
+
+| Definição no Wispbyte | Valor |
+| --- | --- |
+| Repositório | `Rodrigo0133/Bot-discord-ts` |
+| Ramo | `wispbyte` |
+| Deploy automático | A cada push para `wispbyte` |
+| Node.js | 22 |
+| Instalação | `npm ci --omit=dev` |
+| Comando de deploy | Deixar vazio |
+| Ficheiro de arranque | `index.js` |
+| Manter ficheiros que não estão no repositório | Ativar para preservar o `.env` |
+
+Configura `DISCORD_TOKEN` (bot do Discord), `MONGODB_URI` (MongoDB acessível a partir do servidor) e `UNB_API_TOKEN` (conversão de moedas) no ambiente do Wispbyte ou no `.env` do servidor. Nunca publiques o ficheiro nem os valores no GitHub.
+
+Ao mudar do ZIP para o Git, inicia o primeiro deploy do ramo `wispbyte` e confirma no painel que a versão instalada corresponde ao último commit publicado. Mantém apenas uma instância do bot em execução.
+
 ## Próximos passos
 
 1. **Validar a conversão no Discord.** Os boosts da Loja e da Coleção já foram validados pelo programador. Testar uma conversão de 1 cenoura e confirmar que saem 100 moedas da carteira do UnbelievaBoat e entra 1 cenoura na Coleção. Verificar os limites diário normal e com boost.
