@@ -1,5 +1,6 @@
 import { model, Schema } from 'mongoose';
 import { missaoDoMembro, missoes, premioMissao, type Missao } from '../missoes-diarias';
+import { calcularCenourasComBoost } from '../regras';
 
 const compraCargo = new Schema({
   id: { type: String, required: true },
@@ -132,7 +133,7 @@ export function abrirColheitas(canal: string) {
       // Registar o participante e creditar o saldo são uma única escrita no MongoDB.
       const colheita = { _id: canal, aberta: mensagem };
       const boost = `boostsCenouras.${membro}`;
-      const comBoost = Math.floor(cenouras * 120 / 100);
+      const comBoost = calcularCenourasComBoost(cenouras, true);
       const quantidade = { $cond: [{ $eq: [`$${boost}`, true] }, comBoost, cenouras] };
       const { campos, dentroDoLimite } = calcularCredito(membro, quantidade);
       const anterior = await Plantacao.findOneAndUpdate({ ...colheita, recolheram: { $ne: membro }, $expr: dentroDoLimite }, [

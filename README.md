@@ -26,7 +26,7 @@ O estado abaixo descreve o código atual. O fluxo do painel até à Coleção e 
 
 ## Comando de administração
 
-`/add-carrots pessoa:@membro quantidade:500` adiciona a quantidade indicada ao saldo e ao total ganho usado no ranking. As duas opções são obrigatórias e a quantidade deve ser um inteiro positivo. Só membros com o cargo `1542627361550508132` podem executar o comando. O bot regista-o no servidor do evento ao arrancar e responde em privado a quem o executa.
+`/add-carrots pessoa:@membro quantidade:500` adiciona a quantidade indicada ao saldo e ao total ganho usado no ranking. As duas opções são obrigatórias e a quantidade deve ser um inteiro positivo. Só membros com pelo menos um destes cargos podem executar o comando: `1542627361550508132` ou `1057024650837753939`. O bot regista-o no servidor do evento ao arrancar e responde em privado a quem o executa.
 
 ## Próximos passos
 
@@ -86,3 +86,4 @@ O esboço descreve uma colheita reservada ao primeiro membro a clicar, com uma e
 - Os IDs do canal do painel, do canal da plantação e do cargo de participante estão em `src/painel.ts`, `src/buttons/plantacao.ts` e `src/buttons/entrar.ts`, respetivamente. Confirma estes IDs e as permissões do bot e do cargo antes de testar num servidor.
 - Com as dependências instaladas, usa `npm run dev` para arrancar em desenvolvimento. Para executar a versão compilada, usa `npm run build` e depois `npm start`.
 - A verificação de tipos com `npm.cmd run build -- --noEmit` passou. O fluxo do painel até à Coleção e as compras de cargos da Loja foram testados no Discord.
+

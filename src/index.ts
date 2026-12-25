@@ -18,7 +18,7 @@ try {
 }
 const cliente = new Client({
   intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers, GatewayIntentBits.GuildPresences,
-    GatewayIntentBits.GuildVoiceStates, GatewayIntentBits.GuildMessages, GatewayIntentBits.GuildMessageReactions,
+    GatewayIntentBits.GuildVoiceStates, GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageReactions,
     GatewayIntentBits.MessageContent],
   partials: [Partials.Message, Partials.Reaction],
 });
@@ -44,7 +44,13 @@ cliente.once(Events.ClientReady, bot => {
 cliente.on(Events.InteractionCreate, interacao => {
   if (interacao.isChatInputCommand()) {
     if (interacao.guildId === servidorEvento && interacao.commandName === comandoAdicionarCenouras.name) {
-      executarAdicionarCenouras(interacao).catch(erro => console.error('Falha ao executar /add-carrots.', erro));
+      executarAdicionarCenouras(interacao).catch(async erro => {
+        console.error('Falha ao executar /add-carrots.', erro);
+        const resposta = interacao.deferred || interacao.replied
+          ? interacao.editReply('Não consegui executar o comando. Tenta novamente mais tarde.')
+          : interacao.reply({ content: 'Não consegui executar o comando. Tenta novamente mais tarde.', flags: MessageFlags.Ephemeral });
+        await resposta.catch(erroResposta => console.error('Falha ao responder ao comando.', erroResposta));
+      });
     }
     return;
   }
@@ -67,9 +73,21 @@ cliente.on(Events.InteractionCreate, interacao => {
   }
   if (!interacao.isButton()) return;
   if (interacao.channelId === canalPlantacao && interacao.customId === botaoColher) {
-    plantacao.colher(interacao).catch(erro => console.error('Falha na colheita.', erro.message));
+    plantacao.colher(interacao).catch(async erro => {
+      console.error('Falha na colheita.', { interactionId: interacao.id, messageId: interacao.message.id }, erro);
+      const resposta = interacao.deferred || interacao.replied
+        ? interacao.editReply('Ocorreu um erro ao registar a colheita. Consulta a tua Coleção antes de tentares novamente.')
+        : interacao.reply({ content: 'Ocorreu um erro ao registar a colheita. Tenta novamente mais tarde.', flags: MessageFlags.Ephemeral });
+      await resposta.catch(erroResposta => console.error('Falha ao responder ao erro da colheita.', erroResposta));
+    });
   } else if (interacao.channelId === canalId) {
-    responderAoBotao(interacao).catch(erro => console.error('Falha ao responder ao botão.', erro.message));
+    responderAoBotao(interacao).catch(async erro => {
+      console.error('Falha ao responder ao botão.', erro);
+      const resposta = interacao.deferred || interacao.replied
+        ? interacao.editReply('Ocorreu um erro ao processar este botão. Tenta novamente mais tarde.')
+        : interacao.reply({ content: 'Ocorreu um erro ao processar este botão. Tenta novamente mais tarde.', flags: MessageFlags.Ephemeral });
+      await resposta.catch(erroResposta => console.error('Falha ao responder ao erro do botão.', erroResposta));
+    });
   }
 });
 

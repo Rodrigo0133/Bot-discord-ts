@@ -4,6 +4,7 @@ import {
   type ButtonInteraction, type Client, type TextChannel,
 } from 'discord.js';
 import { abrirColheitas } from '../db/colheitas';
+import { calcularCenourasComBoost } from '../regras';
 import { cargoParticipante } from './entrar';
 
 export const canalPlantacao = '1569124521917685781';

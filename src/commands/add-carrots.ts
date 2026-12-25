@@ -1,8 +1,7 @@
 import { MessageFlags, SlashCommandBuilder, type ChatInputCommandInteraction } from 'discord.js';
 import { canalPlantacao } from '../buttons/plantacao';
 import { adicionarCenouras } from '../db/colheitas';
-
-const cargoAutorizado = '1542627361550508132';
+import { quantidadeCenourasValida, temCargoAutorizado } from '../regras';
 
 export const comandoAdicionarCenouras = new SlashCommandBuilder()
   .setName('add-carrots')
@@ -12,8 +11,8 @@ export const comandoAdicionarCenouras = new SlashCommandBuilder()
     .setMinValue(1).setMaxValue(Number.MAX_SAFE_INTEGER).setRequired(true));
 
 export async function executarAdicionarCenouras(interacao: ChatInputCommandInteraction) {
-  if (!interacao.inCachedGuild() || !interacao.member.roles.cache.has(cargoAutorizado)) {
-    await interacao.reply({ content: 'Só podes usar este comando se tiveres o cargo autorizado.', flags: MessageFlags.Ephemeral });
+  if (!interacao.inCachedGuild() || !temCargoAutorizado(interacao.member.roles.cache.keys())) {
+    await interacao.reply({ content: 'Só podes usar este comando se tiveres um dos cargos autorizados.', flags: MessageFlags.Ephemeral });
     return;
   }
 
@@ -24,7 +23,7 @@ export async function executarAdicionarCenouras(interacao: ChatInputCommandInter
   }
 
   const quantidade = interacao.options.getInteger('quantidade', true);
-  if (!Number.isSafeInteger(quantidade) || quantidade < 1) {
+  if (!quantidadeCenourasValida(quantidade)) {
     await interacao.reply({ content: 'A quantidade tem de ser um número inteiro positivo.', flags: MessageFlags.Ephemeral });
     return;
   }
