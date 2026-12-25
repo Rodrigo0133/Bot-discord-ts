@@ -73,12 +73,13 @@ cliente.on(Events.InteractionCreate, interacao => {
   }
   if (!interacao.isButton()) return;
   if (interacao.channelId === canalPlantacao && interacao.customId === botaoColher) {
-    plantacao.colher(interacao).catch(async erro => {
-      console.error('Falha na colheita.', { interactionId: interacao.id, messageId: interacao.message.id }, erro);
-      const resposta = interacao.deferred || interacao.replied
-        ? interacao.editReply('Ocorreu um erro ao registar a colheita. Consulta a tua Coleção antes de tentares novamente.')
-        : interacao.reply({ content: 'Ocorreu um erro ao registar a colheita. Tenta novamente mais tarde.', flags: MessageFlags.Ephemeral });
-      await resposta.catch(erroResposta => console.error('Falha ao responder ao erro da colheita.', erroResposta));
+    plantacao.colher(interacao).catch(erro => {
+      // A função colher trata separadamente os erros da base de dados e da resposta.
+      // Não tentar um segundo editReply: o token pode já ter expirado.
+      console.error('Falha inesperada ao processar o botão de colheita.', {
+        interactionId: interacao.id,
+        messageId: interacao.message.id,
+      }, erro);
     });
   } else if (interacao.channelId === canalId) {
     responderAoBotao(interacao).catch(async erro => {
