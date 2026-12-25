@@ -18,6 +18,26 @@ function mensagemEncerrada(vencedor?: string) {
   };
 }
 
+async function anunciarColheita({ message, user }: ButtonInteraction) {
+  const fim = Date.now() + 10_000;
+  try {
+    // Desconta o tempo de cada edição para não prolongar a contagem com a latência do Discord.
+    for (let segundos = 10; segundos > 0; segundos--) {
+      const proximo = fim - (segundos - 1) * 1000;
+      if (Date.now() >= proximo) continue;
+      await message.edit({
+        content: `🥕 A colher cenouras… **${segundos} s**`,
+        components: [], embeds: [],
+      });
+      const espera = proximo - Date.now();
+      if (espera > 0) await new Promise(resolve => setTimeout(resolve, espera));
+    }
+  } catch (erro) {
+    console.error('Contagem da colheita interrompida.', message.id, erro);
+  }
+  await message.edit(mensagemEncerrada(user.id));
+}
+
 export function criarPlantacao() {
   const colheitas = abrirColheitas(canalPlantacao);
 
@@ -61,7 +81,7 @@ export function criarPlantacao() {
       const resultado = await colheitas.colher(interacao.message.id, interacao.user.id, cenouras);
       if (typeof resultado === 'number') {
         // A resposta privada não deve ficar à espera da edição pública.
-        void interacao.message.edit(mensagemEncerrada(interacao.user.id)).catch(erro => {
+        void anunciarColheita(interacao).catch(erro => {
           console.error('Não foi possível anunciar o vencedor da colheita.', interacao.message.id, erro.message);
         });
         return `Colheste **${resultado} cenouras**! 🥕`;

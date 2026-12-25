@@ -28,6 +28,7 @@ function simularClique(membro = 'membro') {
 }
 
 test('dois participantes em simultâneo recebem um único prémio e só o vencedor altera a mensagem', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
   const vencedores: string[] = [];
   t.mock.method(Plantacao, 'findOneAndUpdate', async (filtro: any, pipeline: any) => {
     assert.deepEqual(filtro.recolheram, { $size: 0 });
@@ -43,14 +44,25 @@ test('dois participantes em simultâneo recebem um único prémio e só o venced
   assert.deepEqual(vencedores, ['123']);
   assert.match(primeiro.respostas[0], /^Colheste/);
   assert.equal(segundo.respostas[0], 'Esta colheita já terminou.');
-  assert.deepEqual(primeiro.publicas, [{
+  for (let segundos = 10; segundos > 0; segundos--) {
+    assert.equal(primeiro.publicas.length, 11 - segundos);
+    assert.deepEqual(primeiro.publicas.at(-1), {
+      content: `🥕 A colher cenouras… **${segundos} s**`,
+      components: [], embeds: [],
+    });
+    t.mock.timers.tick(1000);
+    await new Promise(resolve => setImmediate(resolve));
+  }
+  assert.equal(primeiro.publicas.length, 11);
+  assert.deepEqual(primeiro.publicas.at(-1), {
     content: 'Esta colheita terminou. <@123> colheu as cenouras.',
     components: [], embeds: [], allowedMentions: { parse: [] },
-  }]);
+  });
   assert.deepEqual(segundo.publicas, []);
 });
 
 test('colheita rápida envia o resultado privado sem depender de editReply', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
   t.mock.method(Plantacao, 'findOneAndUpdate', async () => ({}));
   const { interacao, respostas, edicoes } = simularClique();
   await criarPlantacao().colher(interacao);
