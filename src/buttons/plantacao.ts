@@ -9,6 +9,15 @@ import { cargoParticipante } from './entrar';
 export const canalPlantacao = '1569124521917685781';
 export const botaoColher = 'lcnxmas26:colher';
 
+function mensagemEncerrada(vencedor?: string) {
+  return {
+    content: vencedor
+      ? `Esta colheita terminou. <@${vencedor}> colheu as cenouras.`
+      : 'Esta colheita terminou.',
+    components: [], embeds: [], allowedMentions: { parse: [] },
+  };
+}
+
 export function criarPlantacao() {
   const colheitas = abrirColheitas(canalPlantacao);
 
@@ -16,12 +25,12 @@ export function criarPlantacao() {
     const botao = new ButtonBuilder().setCustomId(botaoColher).setLabel('Colher')
       .setEmoji({ name: '🥕' }).setStyle(ButtonStyle.Success);
     const mensagem = await canal.send({
-      embeds: [{ title: 'Hora da Colheita!', description: 'Cada participante pode colher uma vez nesta mensagem.', color: 0xf28c28 }],
+      embeds: [{ title: 'Hora da Colheita!', description: 'O primeiro participante a clicar em **Colher** ganha as cenouras!', color: 0xf28c28 }],
       components: [new ActionRowBuilder<ButtonBuilder>().addComponents(botao)],
     });
     const anterior = await colheitas.abrir(mensagem.id);
     if (anterior) {
-      await canal.messages.edit(anterior, { content: 'Esta colheita terminou.', embeds: [], components: [] })
+      await canal.messages.edit(anterior.mensagem, mensagemEncerrada(anterior.vencedor))
         .catch(erro => console.error('Não foi possível atualizar a colheita anterior.', erro.message));
     }
   }
@@ -50,14 +59,19 @@ export function criarPlantacao() {
     try {
       const cenouras = randomInt(100, 1001);
       const resultado = await colheitas.colher(interacao.message.id, interacao.user.id, cenouras);
+      if (typeof resultado === 'number') {
+        // A resposta privada não deve ficar à espera da edição pública.
+        void interacao.message.edit(mensagemEncerrada(interacao.user.id)).catch(erro => {
+          console.error('Não foi possível anunciar o vencedor da colheita.', interacao.message.id, erro.message);
+        });
+        return `Colheste **${resultado} cenouras**! 🥕`;
+      }
       const respostas = {
         repetida: 'Já colheste nesta colheita.',
         encerrada: 'Esta colheita já terminou.',
         limite: 'Esta colheita ultrapassaria o teu limite de cenouras.',
       };
-      return typeof resultado === 'number'
-        ? `Colheste **${resultado} cenouras**! 🥕`
-        : respostas[resultado];
+      return respostas[resultado];
     } catch (erro) {
       console.error('Erro ao registar a colheita na base de dados.', {
         interactionId: interacao.id,

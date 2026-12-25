@@ -32,16 +32,17 @@ test('colher credita uma única vez e aplica o boost guardado', async t => {
   const [filtro, pipeline, opcoes] = chamada as any[];
   assert.equal(filtro._id, 'canal');
   assert.equal(filtro.aberta, 'mensagem');
-  assert.deepEqual(filtro.recolheram, { $ne: 'membro' });
+  assert.deepEqual(filtro.recolheram, { $size: 0 });
   assert.ok(filtro.$expr);
   assert.ok(pipeline[0].$set['saldos.membro']);
-  assert.ok(pipeline[0].$set['recolheram'].$concatArrays);
+  assert.deepEqual(pipeline[0].$set.recolheram, ['membro']);
   assert.equal(opcoes.updatePipeline, true);
 });
 
 test('colher distingue colheita repetida, encerrada e limite atingido', async t => {
   for (const [descricao, documento, esperado] of [
     ['repetida', { recolheram: ['membro'] }, 'repetida'],
+    ['outro vencedor', { recolheram: ['outro'] }, 'encerrada'],
     ['encerrada', null, 'encerrada'],
     ['limite', { recolheram: [] }, 'limite'],
   ] as const) {
@@ -51,6 +52,15 @@ test('colher distingue colheita repetida, encerrada e limite atingido', async t 
       assert.equal(await abrirColheitas('canal').colher('mensagem', 'membro', 100), esperado);
     });
   }
+});
+
+test('abrir a colheita seguinte preserva o vencedor da anterior e limpa a disputa', async t => {
+  t.mock.method(Plantacao, 'findOneAndUpdate', (_filtro: unknown, update: any, opcoes: any) => {
+    assert.deepEqual(update.$set, { aberta: 'nova', recolheram: [] });
+    assert.equal(opcoes.projection.recolheram, 1);
+    return { lean: async () => ({ aberta: 'antiga', recolheram: ['123'] }) };
+  });
+  assert.deepEqual(await abrirColheitas('canal').abrir('nova'), { mensagem: 'antiga', vencedor: '123' });
 });
 
 test('colher propaga falhas da base de dados para o handler responder', async t => {

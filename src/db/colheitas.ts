@@ -124,28 +124,30 @@ export function abrirColheitas(canal: string) {
     async abrir(mensagem: string) {
       const anterior = await Plantacao.findOneAndUpdate(
         { _id: canal }, { $set: { aberta: mensagem, recolheram: [] } },
-        { upsert: true, returnDocument: 'before', projection: { aberta: 1 } },
+        { upsert: true, returnDocument: 'before', projection: { aberta: 1, recolheram: 1 } },
       ).lean();
-      return anterior?.aberta;
+      if (!anterior?.aberta) return;
+      return {
+        mensagem: anterior.aberta,
+        vencedor: anterior.recolheram?.length === 1 ? anterior.recolheram[0] : undefined,
+      };
     },
 
     async colher(mensagem: string, membro: string, cenouras: number) {
-      // Registar o participante e creditar o saldo são uma única escrita no MongoDB.
+      // Só a primeira escrita encontra a lista vazia e credita o prémio.
       const colheita = { _id: canal, aberta: mensagem };
       const boost = `boostsCenouras.${membro}`;
       const comBoost = calcularCenourasComBoost(cenouras, true);
       const quantidade = { $cond: [{ $eq: [`$${boost}`, true] }, comBoost, cenouras] };
       const { campos, dentroDoLimite } = calcularCredito(membro, quantidade);
-      const anterior = await Plantacao.findOneAndUpdate({ ...colheita, recolheram: { $ne: membro }, $expr: dentroDoLimite }, [
-        { $set: {
-          ...campos,
-          recolheram: { $concatArrays: [{ $ifNull: ['$recolheram', []] }, [membro]] },
-        } },
+      const anterior = await Plantacao.findOneAndUpdate({ ...colheita, recolheram: { $size: 0 }, $expr: dentroDoLimite }, [
+        { $set: { ...campos, recolheram: [membro] } },
       ], { updatePipeline: true, returnDocument: 'before', projection: { [boost]: 1 } });
       if (anterior) return anterior.boostsCenouras?.get(membro) === true ? comBoost : cenouras;
       const atual = await Plantacao.findOne(colheita, { recolheram: 1 }).lean();
       if (!atual) return 'encerrada';
-      return atual.recolheram?.includes(membro) ? 'repetida' : 'limite';
+      if (atual.recolheram?.includes(membro)) return 'repetida';
+      return atual.recolheram?.length ? 'encerrada' : 'limite';
     },
   };
 }

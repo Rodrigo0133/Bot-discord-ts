@@ -6,13 +6,14 @@ import { criarPlantacao } from '../src/buttons/plantacao';
 
 const Plantacao = mongoose.model('PlantacaoNatal');
 
-function simularClique() {
+function simularClique(membro = 'membro') {
+  const publicas: unknown[] = [];
   const respostas: string[] = [];
   const edicoes: string[] = [];
   const interacao = {
     id: 'clique',
-    message: { id: 'mensagem' },
-    user: { id: 'membro' },
+    message: { id: 'mensagem', async edit(dados: unknown) { publicas.push(dados); } },
+    user: { id: membro },
     inCachedGuild: () => true,
     channel: { type: ChannelType.GuildText },
     member: { roles: { cache: { has: () => true } } },
@@ -23,8 +24,31 @@ function simularClique() {
     },
     async editReply(content: string) { edicoes.push(content); },
   } as unknown as ButtonInteraction;
-  return { interacao, respostas, edicoes };
+  return { interacao, respostas, edicoes, publicas };
 }
+
+test('dois participantes em simultâneo recebem um único prémio e só o vencedor altera a mensagem', async t => {
+  const vencedores: string[] = [];
+  t.mock.method(Plantacao, 'findOneAndUpdate', async (filtro: any, pipeline: any) => {
+    assert.deepEqual(filtro.recolheram, { $size: 0 });
+    if (vencedores.length) return null;
+    vencedores.push(...pipeline[0].$set.recolheram);
+    return {};
+  });
+  t.mock.method(Plantacao, 'findOne', () => ({ lean: async () => ({ recolheram: vencedores }) }));
+  const primeiro = simularClique('123');
+  const segundo = simularClique('456');
+  const plantacao = criarPlantacao();
+  await Promise.all([plantacao.colher(primeiro.interacao), plantacao.colher(segundo.interacao)]);
+  assert.deepEqual(vencedores, ['123']);
+  assert.match(primeiro.respostas[0], /^Colheste/);
+  assert.equal(segundo.respostas[0], 'Esta colheita já terminou.');
+  assert.deepEqual(primeiro.publicas, [{
+    content: 'Esta colheita terminou. <@123> colheu as cenouras.',
+    components: [], embeds: [], allowedMentions: { parse: [] },
+  }]);
+  assert.deepEqual(segundo.publicas, []);
+});
 
 test('colheita rápida envia o resultado privado sem depender de editReply', async t => {
   t.mock.method(Plantacao, 'findOneAndUpdate', async () => ({}));
