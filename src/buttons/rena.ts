@@ -1,4 +1,5 @@
-import { ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags, type ButtonInteraction } from 'discord.js';
+import { join } from 'node:path';
+import { ActionRowBuilder, AttachmentBuilder, ButtonBuilder, ButtonStyle, MessageFlags, type ButtonInteraction } from 'discord.js';
 import { cenoura, emojiCenoura } from '../cenoura';
 import { alimentarRena, consultarRena } from '../db/colheitas';
 import { cargoParticipante } from './entrar';
@@ -6,6 +7,7 @@ import { canalPlantacao } from './plantacao';
 
 export const prefixoAlimentarRena = 'lcnxmas26:rena:';
 const porcoes = [1, 50, 500, 5000];
+const imagem = 'Rena_LCN.png';
 const numero = new Intl.NumberFormat('pt-PT');
 
 export async function responderARena(interacao: ButtonInteraction) {
@@ -33,12 +35,15 @@ export async function responderARena(interacao: ButtonInteraction) {
   }
 
   const { saldo, comidas, posicao } = await consultarRena(canalPlantacao, membro);
+  const anexo = alimentar ? interacao.message.attachments.find(ficheiro => ficheiro.name === imagem) : undefined;
   const botoes = porcoes.map(porcao => new ButtonBuilder()
     .setCustomId(`${prefixoAlimentarRena}${porcao}`).setLabel(numero.format(porcao)).setEmoji(cenoura).setStyle(ButtonStyle.Success));
   await interacao.editReply({
     content,
+    files: anexo ? [] : [new AttachmentBuilder(join(__dirname, '..', '..', 'assets', imagem), { name: imagem })],
     embeds: [{
       title: 'Rena da LCN',
+      image: { url: anexo?.url ?? `attachment://${imagem}` },
       description: 'Alimenta a Rena da LCN com mais cenouras para seres muito bem recompensado.',
       color: 0xad6f40,
       fields: [

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { access } from 'node:fs/promises';
 import test from 'node:test';
 import { ButtonStyle, ChannelType, Collection, ComponentType, MessageFlags, type ButtonInteraction, type Client } from 'discord.js';
 import mongoose from 'mongoose';
@@ -81,6 +82,28 @@ test('os oito botões publicados têm destino e cada interação é reconhecida 
       assert.ok(edicoes[0].embeds[0].fields[0].value.includes('<:Cenoura_26:1566110505452703794>'));
     }
   }
+});
+
+test('a Rena mostra a imagem original e reutiliza o anexo ao receber cenouras', async t => {
+  const modelo = mongoose.model('PlantacaoNatal');
+  t.mock.method(modelo, 'findById', async () => null);
+  t.mock.method(modelo, 'updateOne', async () => ({ modifiedCount: 1 }));
+  const painel = clique('lcnxmas26:rena');
+  await responderAoBotao(painel.interacao);
+  const abertura = painel.edicoes[0];
+  assert.equal(abertura.embeds[0].image.url, 'attachment://Rena_LCN.png');
+  assert.equal(abertura.files[0].name, 'Rena_LCN.png');
+  await access(abertura.files[0].attachment);
+
+  const alimentar = clique('lcnxmas26:rena:50');
+  const anexo = { name: 'Rena_LCN.png', url: 'https://example.org/Rena_LCN.png' };
+  Object.assign(alimentar.interacao, {
+    message: { attachments: new Collection([['1', anexo]]) },
+    deferUpdate: async () => {},
+  });
+  await responderAoBotao(alimentar.interacao);
+  assert.equal(alimentar.edicoes[0].embeds[0].image.url, anexo.url);
+  assert.deepEqual(alimentar.edicoes[0].files, []);
 });
 
 test('o botão Escrever Carta abre o formulário sem esperar pela base de dados', async () => {
