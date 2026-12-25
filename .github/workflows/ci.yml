@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   test:
-    name: Testes e build
+    name: Testes, build e pacote Wispbyte
     runs-on: ubuntu-latest
     steps:
       - name: Obter código
@@ -31,3 +31,67 @@ jobs:
         run: npm test
       - name: Verificar TypeScript
         run: npm run build
+      - name: Preparar pacote JavaScript para Wispbyte
+        if: github.event_name == 'push' && github.ref == 'refs/heads/bot-natal'
+        run: |
+          mkdir -p wispbyte
+          cp -R dist/. wispbyte/
+          cp -R assets wispbyte/assets
+          cat > wispbyte/package.json <<'EOF'
+          {
+            "name": "bot-natal-wispbyte",
+            "version": "1.0.0",
+            "private": true,
+            "type": "commonjs",
+            "main": "index.js",
+            "scripts": {
+              "start": "node index.js"
+            },
+            "engines": {
+              "node": ">=22"
+            },
+            "dependencies": {
+              "discord.js": "^14.28.1",
+              "mongoose": "^9.13.0"
+            }
+          }
+          EOF
+          cat > wispbyte/.env.example <<'EOF'
+          DISCORD_TOKEN=
+          MONGODB_URI=
+          UNB_API_TOKEN=
+          EOF
+          cat > wispbyte/LEIA-ME.txt <<'EOF'
+          BOT DE NATAL — PACOTE JAVASCRIPT PARA WISPBYTE
+
+          Ficheiros:
+          - index.js: ponto de entrada do bot.
+          - buttons/, commands/, db/: módulos JavaScript necessários.
+          - assets/: imagens usadas nos painéis.
+          - package.json: dependências e comando de arranque.
+
+          CONFIGURAÇÃO NA WISPBYTE
+          1. Usa Node.js 22 ou superior.
+          2. Extrai este ZIP na pasta principal do servidor.
+          3. Define estas variáveis no painel de ambiente:
+             DISCORD_TOKEN — token do bot Discord.
+             MONGODB_URI — URI de ligação a uma base de dados MongoDB acessível pela Internet.
+             UNB_API_TOKEN — token de aplicação UnbelievaBoat; necessário para a conversão de moedas.
+          4. Comando de arranque: npm start (ou node index.js).
+          5. Instala as dependências com npm install.
+
+          Não coloques tokens neste ZIP nem os publiques no GitHub.
+          O MongoDB local (127.0.0.1) não funciona num alojamento remoto; configura um URI MongoDB remoto.
+          Ativa no Discord Developer Portal os intents usados pelo bot: Server Members, Presence e Message Content.
+          Confirma também as permissões do bot nos canais configurados no código.
+          EOF
+          cd wispbyte
+          zip -qr ../bot-natal-wispbyte.zip .
+      - name: Disponibilizar ZIP para download
+        if: github.event_name == 'push' && github.ref == 'refs/heads/bot-natal'
+        uses: actions/upload-artifact@v4
+        with:
+          name: bot-natal-wispbyte
+          path: bot-natal-wispbyte.zip
+          if-no-files-found: error
+          retention-days: 7
