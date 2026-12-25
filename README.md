@@ -30,7 +30,7 @@ O estado abaixo descreve o código atual. O fluxo do painel até à Coleção e 
 
 ## Testes e integração contínua
 
-Executa `npm test` para correr os testes automatizados com o test runner nativo do Node.js através do `tsx` já instalado no projeto. Os testes cobrem autorização e validação de quantidades, cálculo do boost, mudança do dia do evento, sorteio determinístico das missões, parsing do webhook de economia e divisão de sessões de voz às 08:00. O GitHub Actions executa `npm ci`, `npm test` e `npm run build` em cada push e pull request para `bot-natal`.
+Executa `npm test` para correr os testes automatizados com o test runner nativo do Node.js através do `tsx` já instalado no projeto. Os testes cobrem autorização e validação de quantidades, cálculo do boost, operações MongoDB da colheita e do crédito administrativo (com métodos do modelo simulados), mudança do dia do evento, sorteio determinístico das missões, parsing do webhook de economia e divisão de sessões de voz às 08:00. O GitHub Actions executa `npm ci`, `npm test` e `npm run build` em cada push e pull request para `bot-natal`.
 
 ## Próximos passos
 
