@@ -53,15 +53,37 @@ export function criarPlantacao() {
       await interacao.reply({ content: 'Entra no evento antes de colher.', flags: MessageFlags.Ephemeral });
       return;
     }
+
+    // Reconhece imediatamente o clique; a operação na base de dados pode demorar.
     await interacao.deferReply({ flags: MessageFlags.Ephemeral });
-    const cenouras = randomInt(100, 1001);
-    const resultado = await colheitas.colher(interacao.message.id, interacao.user.id, cenouras);
-    const respostas = {
-      repetida: 'Já colheste nesta colheita.',
-      encerrada: 'Esta colheita já terminou.',
-      limite: 'Esta colheita ultrapassaria o teu limite de cenouras.',
-    };
-    await interacao.editReply(typeof resultado === 'number' ? `Colheste **${resultado} cenouras**! 🥕` : respostas[resultado]);
+
+    let resposta: string;
+    try {
+      const cenouras = randomInt(100, 1001);
+      const resultado = await colheitas.colher(interacao.message.id, interacao.user.id, cenouras);
+      const respostas = {
+        repetida: 'Já colheste nesta colheita.',
+        encerrada: 'Esta colheita já terminou.',
+        limite: 'Esta colheita ultrapassaria o teu limite de cenouras.',
+      };
+      resposta = typeof resultado === 'number'
+        ? `Colheste **${resultado} cenouras**! 🥕`
+        : respostas[resultado];
+    } catch (erro) {
+      console.error('Erro ao registar a colheita na base de dados.', {
+        interactionId: interacao.id,
+        messageId: interacao.message.id,
+      }, erro);
+      resposta = 'Não foi possível confirmar a colheita. Consulta a tua Coleção antes de tentares novamente.';
+    }
+
+    // Nunca repetir a operação de colheita se apenas a resposta do Discord falhar.
+    await interacao.editReply(resposta).catch(erro => {
+      console.error('A colheita foi processada, mas não foi possível atualizar a resposta do Discord.', {
+        interactionId: interacao.id,
+        messageId: interacao.message.id,
+      }, erro);
+    });
   }
 
   return { iniciar, colher };
