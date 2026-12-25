@@ -4,6 +4,7 @@ import {
   type ButtonInteraction, type Client, type TextChannel,
 } from 'discord.js';
 import { abrirColheitas } from '../db/colheitas';
+import { cenoura, emojiCenoura } from '../cenoura';
 import { cargoParticipante } from './entrar';
 
 export const canalPlantacao = '1569124521917685781';
@@ -26,25 +27,35 @@ async function anunciarColheita({ message, user }: ButtonInteraction) {
       const proximo = fim - (segundos - 1) * 1000;
       if (Date.now() >= proximo) continue;
       await message.edit({
-        content: `🥕 A colher cenouras… **${segundos} s**`,
-        components: [], embeds: [],
+        content: `${emojiCenoura} A colher cenouras… **${segundos} s**`,
+        components: [], embeds: [], allowedMentions: { parse: [] },
       });
       const espera = proximo - Date.now();
       if (espera > 0) await new Promise(resolve => setTimeout(resolve, espera));
     }
   } catch (erro) {
-    console.error('Contagem da colheita interrompida.', message.id, erro);
+    console.error('Contagem da colheita interrompida.', message.id, erro instanceof Error ? erro.name : 'Erro');
+    // Uma falha visual não pode antecipar a revelação do prémio.
+    const restante = fim - Date.now();
+    if (restante > 0) await new Promise(resolve => setTimeout(resolve, restante));
   }
-  await message.edit(mensagemEncerrada(user.id));
+  void message.edit(mensagemEncerrada(user.id)).catch(erro => {
+    console.error('Não foi possível anunciar o vencedor da colheita.', message.id, erro.message);
+  });
 }
 
 export function criarPlantacao() {
   const colheitas = abrirColheitas(canalPlantacao);
 
   async function publicar(canal: TextChannel) {
+    const cargos = canal.guild.roles.cache.filter(cargo => cargo.name.toLowerCase() === 'natal_26');
+    const cargo = cargos.size === 1 ? cargos.first() : undefined;
+    if (!cargo) console.warn('Não encontrei um único cargo natal_26. Colheita publicada sem menção.');
     const botao = new ButtonBuilder().setCustomId(botaoColher).setLabel('Colher')
-      .setEmoji({ name: '🥕' }).setStyle(ButtonStyle.Success);
+      .setEmoji(cenoura).setStyle(ButtonStyle.Success);
     const mensagem = await canal.send({
+      content: cargo ? `<@&${cargo.id}>` : undefined,
+      allowedMentions: { parse: [], roles: cargo ? [cargo.id] : [] },
       embeds: [{ title: 'Hora da Colheita!', description: 'O primeiro participante a clicar em **Colher** ganha as cenouras!', color: 0xf28c28 }],
       components: [new ActionRowBuilder<ButtonBuilder>().addComponents(botao)],
     });
@@ -80,11 +91,8 @@ export function criarPlantacao() {
       const cenouras = randomInt(100, 1001);
       const resultado = await colheitas.colher(interacao.message.id, interacao.user.id, cenouras);
       if (typeof resultado === 'number') {
-        // A resposta privada não deve ficar à espera da edição pública.
-        void anunciarColheita(interacao).catch(erro => {
-          console.error('Não foi possível anunciar o vencedor da colheita.', interacao.message.id, erro.message);
-        });
-        return `Colheste **${resultado} cenouras**! 🥕`;
+        await anunciarColheita(interacao);
+        return `Colheste **${resultado} cenouras**! ${emojiCenoura}`;
       }
       const respostas = {
         repetida: 'Já colheste nesta colheita.',
@@ -122,7 +130,7 @@ export function criarPlantacao() {
 
     // O aviso continua útil se o Discord recusar a edição. Aguarda a mesma escrita.
     await interacao.reply({
-      content: 'Recebi o teu pedido de colheita. Se o resultado não aparecer, consulta a tua Coleção.',
+      content: `${emojiCenoura} A colher cenouras… Se o resultado não aparecer, consulta a tua Coleção.`,
       flags: MessageFlags.Ephemeral,
     });
     await interacao.editReply(await resultado).catch(erro => {

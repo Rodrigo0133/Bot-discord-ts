@@ -1,9 +1,9 @@
 import { ButtonStyle, ContainerBuilder, MessageFlags, type ButtonInteraction } from 'discord.js';
+import { cenoura } from '../cenoura';
 import { abrirCompraCargo, comprarBoost, type TipoBoost } from '../db/colheitas';
 import { cargoParticipante } from './entrar';
 import { canalPlantacao } from './plantacao';
 
-const cenoura = { id: '1566110505452703794', name: 'Cenoura_26' };
 const prefixoCompra = 'lcnxmas26:loja:';
 const cargosAntigos = ['1057422729768341698', '1185758880190443631', '1312456647913766954', '1440490867281494187'];
 const cargoXmas26 = '1574534655322095616';
