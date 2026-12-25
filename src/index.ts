@@ -74,8 +74,7 @@ cliente.on(Events.InteractionCreate, interacao => {
   if (!interacao.isButton()) return;
   if (interacao.channelId === canalPlantacao && interacao.customId === botaoColher) {
     plantacao.colher(interacao).catch(erro => {
-      // A função colher trata separadamente os erros da base de dados e da resposta.
-      // Não tentar um segundo editReply: o token pode já ter expirado.
+      // O crédito pode já ter sido registado mesmo que a primeira resposta falhe.
       console.error('Falha inesperada ao processar o botão de colheita.', {
         interactionId: interacao.id,
         messageId: interacao.message.id,

@@ -4,7 +4,6 @@ import {
   type ButtonInteraction, type Client, type TextChannel,
 } from 'discord.js';
 import { abrirColheitas } from '../db/colheitas';
-import { calcularCenourasComBoost } from '../regras';
 import { cargoParticipante } from './entrar';
 
 export const canalPlantacao = '1569124521917685781';
@@ -47,17 +46,7 @@ export function criarPlantacao() {
     agendar(canal);
   }
 
-  async function colher(interacao: ButtonInteraction) {
-    if (!interacao.inCachedGuild() || interacao.channel?.type !== ChannelType.GuildText ||
-        !interacao.member.roles.cache.has(cargoParticipante)) {
-      await interacao.reply({ content: 'Entra no evento antes de colher.', flags: MessageFlags.Ephemeral });
-      return;
-    }
-
-    // Reconhece imediatamente o clique; a operação na base de dados pode demorar.
-    await interacao.deferReply({ flags: MessageFlags.Ephemeral });
-
-    let resposta: string;
+  async function registarColheita(interacao: ButtonInteraction) {
     try {
       const cenouras = randomInt(100, 1001);
       const resultado = await colheitas.colher(interacao.message.id, interacao.user.id, cenouras);
@@ -66,7 +55,7 @@ export function criarPlantacao() {
         encerrada: 'Esta colheita já terminou.',
         limite: 'Esta colheita ultrapassaria o teu limite de cenouras.',
       };
-      resposta = typeof resultado === 'number'
+      return typeof resultado === 'number'
         ? `Colheste **${resultado} cenouras**! 🥕`
         : respostas[resultado];
     } catch (erro) {
@@ -74,11 +63,35 @@ export function criarPlantacao() {
         interactionId: interacao.id,
         messageId: interacao.message.id,
       }, erro);
-      resposta = 'Não foi possível confirmar a colheita. Consulta a tua Coleção antes de tentares novamente.';
+      return 'Não foi possível confirmar a colheita. Consulta a tua Coleção antes de tentares novamente.';
+    }
+  }
+
+  async function colher(interacao: ButtonInteraction) {
+    if (!interacao.inCachedGuild() || interacao.channel?.type !== ChannelType.GuildText ||
+        !interacao.member.roles.cache.has(cargoParticipante)) {
+      await interacao.reply({ content: 'Entra no evento antes de colher.', flags: MessageFlags.Ephemeral });
+      return;
     }
 
-    // Nunca repetir a operação de colheita se apenas a resposta do Discord falhar.
-    await interacao.editReply(resposta).catch(erro => {
+    // Reserva tempo para enviar a primeira resposta dentro dos 3 segundos do Discord.
+    const resultado = registarColheita(interacao);
+    let temporizador: NodeJS.Timeout;
+    const prazo = new Promise<null>(resolve => {
+      temporizador = setTimeout(() => resolve(null), 1000);
+    });
+    const resposta = await Promise.race([resultado, prazo]).finally(() => clearTimeout(temporizador));
+    if (resposta !== null) {
+      await interacao.reply({ content: resposta, flags: MessageFlags.Ephemeral });
+      return;
+    }
+
+    // O aviso continua útil se o Discord recusar a edição. Aguarda a mesma escrita.
+    await interacao.reply({
+      content: 'Recebi o teu pedido de colheita. Se o resultado não aparecer, consulta a tua Coleção.',
+      flags: MessageFlags.Ephemeral,
+    });
+    await interacao.editReply(await resultado).catch(erro => {
       console.error('A colheita foi processada, mas não foi possível atualizar a resposta do Discord.', {
         interactionId: interacao.id,
         messageId: interacao.message.id,
