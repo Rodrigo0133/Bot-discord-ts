@@ -73,6 +73,13 @@ test('os oito botões publicados têm destino e cada interação é reconhecida 
     if (botao.custom_id === 'lcnxmas26:converter') assert.equal(respostas[0], 'lcnxmas26:converter:formulario');
     if (botao.custom_id === 'lcnxmas26:carta') assert.equal(respostas[0], 'adiada');
     if (respostas[0] === 'adiada') assert.equal(edicoes.length, 1);
+    if (botao.custom_id === 'lcnxmas26:rena') {
+      assert.equal(botao.emoji?.id, '1566110505452703794');
+      const porcoes = edicoes[0].components[0].toJSON().components;
+      assert.equal(porcoes.length, 4);
+      for (const porcao of porcoes) assert.equal(porcao.emoji.id, '1566110505452703794');
+      assert.ok(edicoes[0].embeds[0].fields[0].value.includes('<:Cenoura_26:1566110505452703794>'));
+    }
   }
 });
 

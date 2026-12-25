@@ -1,4 +1,5 @@
 import { DiscordAPIError, RESTJSONErrorCodes, MessageFlags, type GuildMember, type ButtonInteraction } from 'discord.js';
+import { emojiCenoura } from '../cenoura';
 import { consultarSaldos } from '../db/colheitas';
 import { cargoParticipante } from './entrar';
 import { canalPlantacao } from './plantacao';
@@ -51,7 +52,7 @@ export async function verColecao(interacao: ButtonInteraction) {
       title: '🧰 Coleção',
       color: 0xad6f40,
       fields: [
-        { name: '🥕 Saldo atual', value: String(colecao.saldo) },
+        { name: `${emojiCenoura} Saldo atual`, value: String(colecao.saldo) },
         { name: '✨ Boosts', value: boosts.join('\n') || 'Nenhum' },
         { name: '🏆 Ranking', value: colecao.posicao === null ? 'Sem classificação' : `${colecao.posicao}.º lugar` },
       ],

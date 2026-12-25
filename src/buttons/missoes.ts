@@ -1,4 +1,5 @@
 import { MessageFlags, type ButtonInteraction } from 'discord.js';
+import { emojiCenoura } from '../cenoura';
 import { consultarMissaoDiaria } from '../db/colheitas';
 import { diaDoEvento } from '../dia-evento';
 import { missaoDoMembro, missoes, premioMissao } from '../missoes-diarias';
@@ -18,7 +19,7 @@ export async function verMissaoDiaria(interacao: ButtonInteraction) {
   const estado = await consultarMissaoDiaria(canalPlantacao, interacao.user.id, dia);
   const unidade = tipo === 'call' || tipo === 'partilha' ? 60_000 : 1;
   const progresso = estado.feita ? '✅ Já feita' : `${Math.floor(estado.progresso / unidade)} / ${missao.meta / unidade}${unidade === 1 ? '' : ' min'}`;
-  const premio = `${premioMissao.toLocaleString('pt-PT')} 🥕`;
+  const premio = `${premioMissao.toLocaleString('pt-PT')} ${emojiCenoura}`;
   await interacao.editReply({
     embeds: [{
       title: 'Missões Diárias',

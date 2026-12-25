@@ -1,4 +1,5 @@
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags, type ButtonInteraction } from 'discord.js';
+import { cenoura, emojiCenoura } from '../cenoura';
 import { alimentarRena, consultarRena } from '../db/colheitas';
 import { cargoParticipante } from './entrar';
 import { canalPlantacao } from './plantacao';
@@ -27,13 +28,13 @@ export async function responderARena(interacao: ButtonInteraction) {
   let content = '';
   if (quantidade !== undefined) {
     content = await alimentarRena(canalPlantacao, membro, quantidade)
-      ? `Deste **${numero.format(quantidade)} 🥕** à rena.`
+      ? `Deste **${numero.format(quantidade)} ${emojiCenoura}** à rena.`
       : 'Não consegui dar essa quantidade à rena. Confirma o teu saldo abaixo.';
   }
 
   const { saldo, comidas, posicao } = await consultarRena(canalPlantacao, membro);
   const botoes = porcoes.map(porcao => new ButtonBuilder()
-    .setCustomId(`${prefixoAlimentarRena}${porcao}`).setLabel(numero.format(porcao)).setEmoji('🥕').setStyle(ButtonStyle.Success));
+    .setCustomId(`${prefixoAlimentarRena}${porcao}`).setLabel(numero.format(porcao)).setEmoji(cenoura).setStyle(ButtonStyle.Success));
   await interacao.editReply({
     content,
     embeds: [{
@@ -41,8 +42,8 @@ export async function responderARena(interacao: ButtonInteraction) {
       description: 'Alimenta a Rena da LCN com mais cenouras para seres muito bem recompensado.',
       color: 0xad6f40,
       fields: [
-        { name: 'As tuas cenouras', value: `${numero.format(saldo)} 🥕` },
-        { name: 'Cenouras comidas', value: `${numero.format(comidas)} 🥕` },
+        { name: 'As tuas cenouras', value: `${numero.format(saldo)} ${emojiCenoura}` },
+        { name: 'Cenouras comidas', value: `${numero.format(comidas)} ${emojiCenoura}` },
         { name: 'Classificação da Rena', value: posicao === null ? 'Ainda não deste cenouras à rena.' : `${posicao}.º lugar` },
       ],
     }],

@@ -1,4 +1,5 @@
 import { MessageFlags, SlashCommandBuilder, type ChatInputCommandInteraction } from 'discord.js';
+import { emojiCenoura } from '../cenoura';
 import { canalPlantacao } from '../buttons/plantacao';
 import { adicionarCenouras } from '../db/colheitas';
 import { quantidadeCenourasValida, temCargoAutorizado } from '../regras';
@@ -40,7 +41,7 @@ export async function executarAdicionarCenouras(interacao: ChatInputCommandInter
 
   await interacao.editReply({
     content: creditada
-      ? `Adicionaste **${quantidade} cenouras** a <@${pessoa.id}>. 🥕`
+      ? `Adicionaste **${quantidade} cenouras** a <@${pessoa.id}>. ${emojiCenoura}`
       : 'Esta quantidade ultrapassa o limite de cenouras do membro.',
     allowedMentions: { parse: [] },
   });

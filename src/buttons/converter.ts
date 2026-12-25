@@ -2,6 +2,7 @@ import {
   LabelBuilder, MessageFlags, ModalBuilder, TextInputBuilder, TextInputStyle,
   type ButtonInteraction, type ModalSubmitInteraction,
 } from 'discord.js';
+import { emojiCenoura } from '../cenoura';
 import { abrirConversoes } from '../db/colheitas';
 import { diaDoEvento } from '../dia-evento';
 import { cargoParticipante } from './entrar';
@@ -56,7 +57,7 @@ export async function submeterConversao(interacao: ModalSubmitInteraction) {
   async function creditar(idConversao: string, cenouras: number) {
     const creditada = await conversoes.concluir(idConversao);
     const texto = creditada
-      ? `Converteste **${cenouras * moedasPorCenoura} moedas** em **${cenouras} cenouras**. 🥕`
+      ? `Converteste **${cenouras * moedasPorCenoura} moedas** em **${cenouras} cenouras**. ${emojiCenoura}`
       : `O crédito da conversão está pendente. Referência: \`${idConversao}\`.`;
     await interacao.editReply(texto);
   }

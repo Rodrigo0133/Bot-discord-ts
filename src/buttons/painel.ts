@@ -14,7 +14,7 @@ export const opcoes = [
   { id: 'plantacao', titulo: 'Plantação', icone: emojiCenoura, descricao: 'Visita a plantação e faz colheitas para conseguir cenouras.', botao: 'Ir!', emoji: cenoura, estilo: ButtonStyle.Danger },
   { id: 'colecao', titulo: 'Coleção', icone: '🧰', descricao: 'Vê quantas cenouras tens guardadas, os teus boosts e a tua posição no ranking.', botao: 'Ver!', emoji: '🔎', estilo: ButtonStyle.Danger },
   { id: 'loja', titulo: 'Loja', icone: '🏪', descricao: 'Troca cenouras por recursos, incluindo o cargo @LCN | Xmas26.', botao: 'Ver!', emoji: '🛒', estilo: ButtonStyle.Danger },
-  { id: 'rena', titulo: 'Rena', icone: '🦌', descricao: 'Alimenta a rena da LCN com cenouras. Quem lhe der mais comida ganha recompensas, incluindo o cargo @LCN | Xmas26.', botao: 'Alimentar', emoji: '🥕', estilo: ButtonStyle.Success },
+  { id: 'rena', titulo: 'Rena', icone: '🦌', descricao: 'Alimenta a rena da LCN com cenouras. Quem lhe der mais comida ganha recompensas, incluindo o cargo @LCN | Xmas26.', botao: 'Alimentar', emoji: cenoura, estilo: ButtonStyle.Success },
   { id: 'carta', titulo: 'Querido Pai Natal…', icone: '💌', descricao: 'Escreve uma única carta ao Pai Natal e escolhe uma prenda para receber no Natal.', botao: 'Escrever', emoji: '✏️', estilo: ButtonStyle.Danger },
   { id: 'missoes', titulo: 'Missões Diárias', icone: '🎁', descricao: 'Completa a tua missão do dia para ganhar cenouras.', botao: 'Ver!', emoji: '⭐', estilo: ButtonStyle.Danger },
   { id: 'converter', titulo: 'Converter Moedas', icone: '🪙', descricao: 'Troca 100 moedas da carteira do UnbelievaBoat por 1 cenoura. Limite diário de 1.000 cenouras, ou 1.500 com o boost.', botao: 'Converter', emoji: '🔄', estilo: ButtonStyle.Success },
