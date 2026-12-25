@@ -28,6 +28,10 @@ O estado abaixo descreve o código atual. O fluxo do painel até à Coleção e 
 
 `/add-carrots pessoa:@membro quantidade:500` adiciona a quantidade indicada ao saldo e ao total ganho usado no ranking. As duas opções são obrigatórias e a quantidade deve ser um inteiro positivo. Só membros com pelo menos um destes cargos podem executar o comando: `1542627361550508132` ou `1057024650837753939`. O bot regista-o no servidor do evento ao arrancar e responde em privado a quem o executa.
 
+## Testes e integração contínua
+
+Executa `npm test` para correr os testes automatizados com o test runner nativo do Node.js através do `tsx` já instalado no projeto. Os testes cobrem autorização e validação de quantidades, cálculo do boost, mudança do dia do evento, sorteio determinístico das missões, parsing do webhook de economia e divisão de sessões de voz às 08:00. O GitHub Actions executa `npm ci`, `npm test` e `npm run build` em cada push e pull request para `bot-natal`.
+
 ## Próximos passos
 
 1. **Validar a conversão no Discord.** Os boosts da Loja e da Coleção já foram validados pelo programador. Testar uma conversão de 1 cenoura e confirmar que saem 100 moedas da carteira do UnbelievaBoat e entra 1 cenoura na Coleção. Verificar os limites diário normal e com boost.
