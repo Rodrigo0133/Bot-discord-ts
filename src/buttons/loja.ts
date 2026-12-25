@@ -93,7 +93,10 @@ export async function verLoja(interacao: ButtonInteraction) {
 
 export async function comprarNaLoja(interacao: ButtonInteraction) {
   const artigo = artigos.find(item => `${prefixoCompra}${item.id}` === interacao.customId);
-  if (!artigo || (!artigo.cargos && !artigo.boost)) return;
+  if (!artigo || (!artigo.cargos && !artigo.boost)) {
+    await interacao.reply({ content: 'Este artigo está indisponível. Volta a abrir a Loja.', flags: MessageFlags.Ephemeral });
+    return;
+  }
   if (!interacao.inCachedGuild() || !interacao.member.roles.cache.has(cargoParticipante)) {
     await interacao.reply({ content: 'Entra no evento antes de comprares na loja.', flags: MessageFlags.Ephemeral });
     return;

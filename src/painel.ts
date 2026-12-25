@@ -33,7 +33,7 @@ export function criarPainel(servidor: string) {
         `${opcao.icone} **${indice + 1}º · ${opcao.titulo}**\n${opcao.descricao}`,
       ))
       .setButtonAccessory(botao => {
-        botao.setLabel(opcao.botao).setEmoji({ name: opcao.emoji });
+        botao.setLabel(opcao.botao).setEmoji(typeof opcao.emoji === 'string' ? { name: opcao.emoji } : opcao.emoji);
         if (opcao.id === 'plantacao') {
           return botao.setStyle(ButtonStyle.Link).setURL(`https://discord.com/channels/${servidor}/${canalPlantacao}`);
         }

@@ -8,6 +8,7 @@ import { abrirCarta } from '../db/cartas';
 import { cargoParticipante } from './entrar';
 
 export const botaoEscreverCarta = 'lcnxmas26:carta:escrever';
+export const botaoRetomarCarta = 'lcnxmas26:carta:retomar';
 export const formularioCarta = 'lcnxmas26:carta:formulario';
 const canalCartas = '1576988028855910542';
 const cargoXmas26 = '1574534655322095616';
@@ -31,6 +32,9 @@ export async function verPainelCarta(interacao: ButtonInteraction) {
     return;
   }
 
+  // Confirma o clique antes de consultar o MongoDB e carregar o anexo.
+  await interacao.deferReply({ flags: MessageFlags.Ephemeral });
+  const existente = await abrirCarta(interacao.guildId, interacao.user.id).consultar();
   const painel = new EmbedBuilder().setTitle('Querido Pai Natal…').setColor(0xad6f40).setDescription([
     'Escreve uma carta para o Pai Natal a pedir um único presente para receber no dia 25 de dezembro. Podes escolher entre as seguintes opções:',
     '',
@@ -45,14 +49,14 @@ export async function verPainelCarta(interacao: ButtonInteraction) {
     '',
     'Cada participante pode enviar uma única carta.',
   ].join('\n')).setImage(`attachment://${banner}`);
-  const botao = new ButtonBuilder().setCustomId(botaoEscreverCarta).setLabel('Escrever Carta').setEmoji('📩').setStyle(ButtonStyle.Secondary);
+  const botao = new ButtonBuilder().setCustomId(existente ? botaoRetomarCarta : botaoEscreverCarta)
+    .setLabel(existente ? 'Verificar entrega' : 'Escrever Carta').setEmoji('📩').setStyle(ButtonStyle.Secondary);
 
-  await interacao.reply({
+  await interacao.editReply({
     embeds: [painel],
     files: [new AttachmentBuilder(join(__dirname, '..', '..', 'assets', banner), { name: banner })],
     components: [new ActionRowBuilder<ButtonBuilder>().addComponents(botao)],
     allowedMentions: { parse: [] },
-    flags: MessageFlags.Ephemeral,
   });
 }
 
@@ -62,10 +66,9 @@ export async function escreverCarta(interacao: ButtonInteraction) {
     return;
   }
 
-  const cartas = abrirCarta(interacao.guildId, interacao.user.id);
-  if (await cartas.consultar()) {
+  if (interacao.customId === botaoRetomarCarta) {
     await interacao.deferReply({ flags: MessageFlags.Ephemeral });
-    await interacao.editReply(await entregarCarta(interacao.guild, cartas));
+    await interacao.editReply(await entregarCarta(interacao.guild, abrirCarta(interacao.guildId, interacao.user.id)));
     return;
   }
 
@@ -146,7 +149,7 @@ async function entregarCarta(guild: Guild, cartas: ReturnType<typeof abrirCarta>
     if (erro instanceof DiscordAPIError && [400, 401, 403, 404, 429].includes(erro.status)) {
       await cartas.reabrirEnvio();
       console.error('O Discord recusou o envio da carta.', carta.referencia, erro.code);
-      return 'A tua carta está guardada. Volta a clicar em **Escrever Carta** para tentar entregá-la.';
+      return 'A tua carta está guardada. Abre o painel da carta e clica em **Verificar entrega** para tentar novamente.';
     }
     console.error('Entrega da carta por confirmar.', carta.referencia, erro instanceof Error ? erro.name : 'Erro');
     return `A tua carta está guardada e aguarda confirmação de entrega. Referência: \`${carta.referencia}\`.`;
@@ -177,7 +180,7 @@ export async function submeterCarta(interacao: ModalSubmitInteraction) {
 
   const cartas = abrirCarta(interacao.guildId, interacao.user.id);
   if (!await cartas.guardar(interacao.id, pedido.presente, texto)) {
-    await interacao.editReply('Já registaste a tua única carta. Abre **Escrever Carta** para veres o estado.');
+    await interacao.editReply('Já registaste a tua única carta. Abre o painel da carta e clica em **Verificar entrega**.');
     return;
   }
   await interacao.editReply(await entregarCarta(interacao.guild, cartas));

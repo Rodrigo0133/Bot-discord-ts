@@ -1,4 +1,6 @@
-import { botaoEscreverCarta, escreverCarta, verPainelCarta } from './carta';
+import { botaoEscreverCarta, botaoRetomarCarta, escreverCarta, verPainelCarta } from './carta';
+import { cenoura, emojiCenoura } from '../cenoura';
+import { canalPlantacao } from './plantacao';
 import { verColecao } from './colecao';
 import { abrirFormularioConversao } from './converter';
 import { entrar } from './entrar';
@@ -9,7 +11,7 @@ import { ButtonStyle, MessageFlags, type ButtonInteraction } from 'discord.js';
 
 export const opcoes = [
   { id: 'entrar', titulo: 'Participar', icone: '🗓️', descricao: 'Participa oficialmente no evento de Natal.', botao: 'Entrar', emoji: '🎄', estilo: ButtonStyle.Success },
-  { id: 'plantacao', titulo: 'Plantação', icone: '🥕', descricao: 'Visita a plantação e faz colheitas para conseguir cenouras.', botao: 'Ir!', emoji: '🥕', estilo: ButtonStyle.Danger },
+  { id: 'plantacao', titulo: 'Plantação', icone: emojiCenoura, descricao: 'Visita a plantação e faz colheitas para conseguir cenouras.', botao: 'Ir!', emoji: cenoura, estilo: ButtonStyle.Danger },
   { id: 'colecao', titulo: 'Coleção', icone: '🧰', descricao: 'Vê quantas cenouras tens guardadas, os teus boosts e a tua posição no ranking.', botao: 'Ver!', emoji: '🔎', estilo: ButtonStyle.Danger },
   { id: 'loja', titulo: 'Loja', icone: '🏪', descricao: 'Troca cenouras por recursos, incluindo o cargo @LCN | Xmas26.', botao: 'Ver!', emoji: '🛒', estilo: ButtonStyle.Danger },
   { id: 'rena', titulo: 'Rena', icone: '🦌', descricao: 'Alimenta a rena da LCN com cenouras. Quem lhe der mais comida ganha recompensas, incluindo o cargo @LCN | Xmas26.', botao: 'Alimentar', emoji: '🥕', estilo: ButtonStyle.Success },
@@ -63,16 +65,15 @@ export async function responderAoBotao(interacao: ButtonInteraction) {
     return;
   }
 
-  if (interacao.customId === botaoEscreverCarta) {
+  if (interacao.customId === botaoEscreverCarta || interacao.customId === botaoRetomarCarta) {
     await escreverCarta(interacao);
     return;
   }
 
-  const opcao = opcoes.find(item => idBotao(item.id) === interacao.customId);
-  if (opcao) {
-    await interacao.reply({
-      content: `**${opcao.titulo}** · Botão recebido. O painel está em teste.`,
-      flags: MessageFlags.Ephemeral,
-    });
-  }
+  await interacao.reply({
+    content: interacao.customId === idBotao('plantacao')
+      ? `Vai à Plantação em <#${canalPlantacao}>.`
+      : 'Este botão já não está disponível. Usa o painel de Natal mais recente.',
+    flags: MessageFlags.Ephemeral,
+  });
 }

@@ -27,17 +27,18 @@ let servidorEvento: string | undefined;
 
 cliente.once(Events.ClientReady, bot => {
   publicarPainel(bot).then(async servidor => {
-    await plantacao.iniciar(bot);
     servidorEvento = servidor.id;
+    // O painel já pode receber cliques mesmo que a Plantação esteja indisponível.
+    void plantacao.iniciar(bot).catch(erro => {
+      console.error('Falha ao iniciar a Plantação.', erro.message);
+    });
     iniciarMissoes(servidor);
     await servidor.commands.create(comandoAdicionarCenouras).catch(erro => {
       console.error('Falha ao registar /add-carrots.', erro);
     });
   }).catch(erro => {
-    console.error('Falha ao iniciar o evento.', erro.message);
-    cliente.destroy();
-    void desligarBaseDados();
-    process.exitCode = 1;
+    // As mensagens anteriores continuam a pertencer ao bot e os botões mantêm-se ativos.
+    console.error('Falha ao atualizar o painel ou iniciar o evento.', erro.message);
   });
 });
 
@@ -62,7 +63,7 @@ cliente.on(Events.InteractionCreate, interacao => {
     submeter(interacao).catch(async erro => {
       console.error('Falha ao processar o formulário.', interacao.id, erro instanceof Error ? erro.name : 'Erro');
       const content = interacao.customId === formularioCarta
-        ? 'Não consegui confirmar o estado da carta. Volta a abrir **Escrever Carta**.'
+        ? 'Não consegui confirmar o estado da carta. Volta a abrir o painel da carta.'
         : 'Não consegui concluir o pedido. Consulta a tua Coleção antes de tentares novamente.';
       const resposta = interacao.deferred || interacao.replied
         ? interacao.editReply(content)
@@ -82,12 +83,17 @@ cliente.on(Events.InteractionCreate, interacao => {
     });
   } else if (interacao.channelId === canalId) {
     responderAoBotao(interacao).catch(async erro => {
-      console.error('Falha ao responder ao botão.', erro);
+      console.error('Falha ao responder ao botão.', interacao.customId, erro?.code ?? erro?.name);
       const resposta = interacao.deferred || interacao.replied
         ? interacao.editReply('Ocorreu um erro ao processar este botão. Tenta novamente mais tarde.')
         : interacao.reply({ content: 'Ocorreu um erro ao processar este botão. Tenta novamente mais tarde.', flags: MessageFlags.Ephemeral });
       await resposta.catch(erroResposta => console.error('Falha ao responder ao erro do botão.', erroResposta));
     });
+  } else if (servidorEvento && interacao.guildId === servidorEvento && interacao.customId.startsWith('lcnxmas26:')) {
+    void interacao.reply({
+      content: `Usa o painel de Natal em <#${canalId}>.`,
+      flags: MessageFlags.Ephemeral,
+    }).catch(erro => console.error('Falha ao indicar o canal do painel.', erro.code));
   }
 });
 

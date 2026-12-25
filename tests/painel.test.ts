@@ -1,0 +1,81 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { ButtonStyle, ComponentType, MessageFlags, type ButtonInteraction } from 'discord.js';
+import mongoose from 'mongoose';
+import { criarPainel } from '../src/painel';
+import { responderAoBotao } from '../src/buttons/painel';
+import { canalPlantacao } from '../src/buttons/plantacao';
+import { botaoEscreverCarta, botaoRetomarCarta } from '../src/buttons/carta';
+
+function clique(customId: string) {
+  const respostas: string[] = [];
+  const edicoes: any[] = [];
+  const interacao = {
+    customId, guildId: '123', user: { id: '456' },
+    inCachedGuild: () => true,
+    member: { id: '456', roles: { cache: { has: () => true } } },
+    async deferReply({ flags }: { flags: number }) {
+      assert.equal(flags, MessageFlags.Ephemeral);
+      respostas.push('adiada');
+    },
+    async reply({ flags }: { flags: number }) {
+      assert.ok(flags & MessageFlags.Ephemeral);
+      respostas.push('direta');
+    },
+    async showModal(modal: any) { respostas.push(modal.toJSON().custom_id); },
+    async editReply(dados: unknown) { edicoes.push(dados); },
+  } as unknown as ButtonInteraction;
+  return { interacao, respostas, edicoes };
+}
+
+test('os oito botões publicados têm destino e cada interação é reconhecida de imediato', async t => {
+  t.mock.method(mongoose.model('PlantacaoNatal'), 'findById', async () => null);
+  t.mock.method(mongoose.model('CartaPaiNatal'), 'findById', () => ({ lean: async () => null }));
+  const painel = criarPainel('123').components[0].toJSON();
+  const secoes = painel.components.filter(c => c.type === ComponentType.Section);
+  assert.equal(secoes.length, 8);
+  for (const { accessory: botao } of secoes) {
+    assert.equal(botao.type, ComponentType.Button);
+    if (botao.style === ButtonStyle.Link) {
+      assert.equal(botao.url, `https://discord.com/channels/123/${canalPlantacao}`);
+      assert.equal(botao.emoji?.id, '1566110505452703794');
+      continue;
+    }
+    const { interacao, respostas, edicoes } = clique(botao.custom_id);
+    const fim = responderAoBotao(interacao);
+    assert.equal(respostas.length, 1, botao.custom_id);
+    await fim;
+    assert.equal(respostas.length, 1);
+    if (botao.custom_id === 'lcnxmas26:converter') assert.equal(respostas[0], 'lcnxmas26:converter:formulario');
+    if (botao.custom_id === 'lcnxmas26:carta') assert.equal(respostas[0], 'adiada');
+    if (respostas[0] === 'adiada') assert.equal(edicoes.length, 1);
+  }
+});
+
+test('o botão Escrever Carta abre o formulário sem esperar pela base de dados', async () => {
+  const { interacao, respostas } = clique(botaoEscreverCarta);
+  const fim = responderAoBotao(interacao);
+  assert.deepEqual(respostas, ['lcnxmas26:carta:formulario']);
+  await fim;
+});
+
+test('uma carta já enviada permite consultar a entrega sem abrir outro formulário', async t => {
+  t.mock.method(mongoose.model('CartaPaiNatal'), 'findById', () => ({ lean: async () => ({ estado: 'enviada' }) }));
+  const painel = clique('lcnxmas26:carta');
+  await responderAoBotao(painel.interacao);
+  const botao = painel.edicoes[0].components[0].toJSON().components[0];
+  assert.equal(botao.custom_id, botaoRetomarCarta);
+  const verificar = clique(botao.custom_id);
+  const fim = responderAoBotao(verificar.interacao);
+  assert.deepEqual(verificar.respostas, ['adiada']);
+  await fim;
+  assert.match(verificar.edicoes[0], /Já enviaste/);
+});
+
+test('botões antigos recebem uma resposta privada em vez de expirar', async () => {
+  for (const id of ['lcnxmas26:antigo', 'lcnxmas26:loja:antigo']) {
+    const { interacao, respostas } = clique(id);
+    await responderAoBotao(interacao);
+    assert.deepEqual(respostas, ['direta']);
+  }
+});
