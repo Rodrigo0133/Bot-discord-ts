@@ -34,9 +34,12 @@ jobs:
       - name: Preparar pacote JavaScript para Wispbyte
         if: github.event_name == 'push' && github.ref == 'refs/heads/bot-natal'
         run: |
-          mkdir -p wispbyte
-          cp -R dist/. wispbyte/
+          mkdir -p wispbyte/dist
+          cp -R dist/. wispbyte/dist/
           cp -R assets wispbyte/assets
+          cat > wispbyte/index.js <<'EOF'
+          require('./dist/index.js');
+          EOF
           cat > wispbyte/package.json <<'EOF'
           {
             "name": "bot-natal-wispbyte",
@@ -66,7 +69,7 @@ jobs:
 
           Ficheiros:
           - index.js: ponto de entrada do bot.
-          - buttons/, commands/, db/: módulos JavaScript necessários.
+          - dist/: módulos JavaScript compilados.
           - assets/: imagens usadas nos painéis.
           - package.json: dependências e comando de arranque.
 
