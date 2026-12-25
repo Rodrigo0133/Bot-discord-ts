@@ -7,7 +7,7 @@ import { idBotao, opcoes } from './buttons/painel';
 
 import { canalPlantacao } from './buttons/plantacao';
 
-export const canalId = '1416179242496032798';
+export const canalId = '1569122754605744208';
 
 export function criarPainel(servidor: string) {
   const caixa = new ContainerBuilder().setAccentColor(0xad6f40);

@@ -110,7 +110,7 @@ O servidor deve ter um único cargo chamado natal_26 e permitir ao bot mencioná
 
 - Define `DISCORD_TOKEN` no ambiente ou num ficheiro `.env`. Define `MONGODB_URI` se usares uma instância diferente de `mongodb://127.0.0.1:27017/bot-natal`.
 - Para a conversão, define `UNB_API_TOKEN` com um token de aplicação do UnbelievaBoat com acesso à economia do servidor do evento.
-- Os IDs do canal do painel, do canal da plantação e do cargo de participante estão em `src/painel.ts`, `src/buttons/plantacao.ts` e `src/buttons/entrar.ts`, respetivamente. Confirma estes IDs e as permissões do bot e do cargo antes de testar num servidor.
+- O bot publica o painel e processa os seus botões e formulários no canal `1569122754605744208`, configurado em `src/painel.ts`. O canal da Plantação e o cargo de participante estão definidos em `src/buttons/plantacao.ts` e `src/buttons/entrar.ts`, respetivamente.
 - Com as dependências instaladas, usa `npm run dev` para arrancar em desenvolvimento. Para executar a versão compilada, usa `npm run build` e depois `npm start`.
 - A verificação de tipos com `npm.cmd run build -- --noEmit` passou. O fluxo do painel até à Coleção e as compras de cargos da Loja foram testados no Discord.
 

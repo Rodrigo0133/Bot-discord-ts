@@ -1,11 +1,35 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { ButtonStyle, ComponentType, MessageFlags, type ButtonInteraction } from 'discord.js';
+import { ButtonStyle, ChannelType, Collection, ComponentType, MessageFlags, type ButtonInteraction, type Client } from 'discord.js';
 import mongoose from 'mongoose';
-import { criarPainel } from '../src/painel';
+import { criarPainel, publicarPainel } from '../src/painel';
 import { responderAoBotao } from '../src/buttons/painel';
 import { canalPlantacao } from '../src/buttons/plantacao';
 import { botaoEscreverCarta, botaoRetomarCarta } from '../src/buttons/carta';
+
+test('o arranque reutiliza o painel do bot no canal de Natal', async t => {
+  t.mock.method(console, 'log', () => {});
+  const edit = t.mock.fn(async () => ({ url: 'painel' }));
+  const anterior = {
+    author: { id: 'bot' }, edit,
+    components: [{ type: ComponentType.Container, components: [{
+      type: ComponentType.Section, accessory: { type: ComponentType.Button, customId: 'lcnxmas26:entrar' },
+    }] }],
+  };
+  const canal = {
+    type: ChannelType.GuildText, guildId: '123', guild: { id: '123' },
+    messages: { fetch: async () => new Collection([['mensagem', anterior]]) },
+  };
+  const cliente = {
+    user: { id: 'bot' },
+    channels: { fetch: async (id: string) => {
+      assert.equal(id, '1569122754605744208');
+      return canal;
+    } },
+  } as unknown as Client<true>;
+  await publicarPainel(cliente);
+  assert.equal(edit.mock.callCount(), 1);
+});
 
 function clique(customId: string) {
   const respostas: string[] = [];
